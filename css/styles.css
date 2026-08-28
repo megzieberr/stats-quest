@@ -338,6 +338,17 @@ h2{font-size:20px} h3{font-size:17px}
   background:color-mix(in srgb,var(--warn) 8%,transparent);padding:12px 14px;font-size:14px;line-height:1.5}
 .hint-box .tag{font-family:var(--font-display);font-weight:600;color:var(--warn);font-size:12px;letter-spacing:.5px;margin-right:6px}
 
+/* "Ek's verlore" — dieselfde boksie as die wenk, maar in die accent-kleur sodat
+   die twee nie soos dieselfde ding lyk as albei oop is nie. */
+.hint-box.verlore{border-color:color-mix(in srgb,var(--accent) 35%,transparent);
+  background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.hint-box.verlore .tag{color:var(--accent)}
+.v-lyn{margin-top:4px}
+.v-lyn+.v-lyn{margin-top:8px}
+.v-stappe{margin:10px 0 0;padding-left:20px;border-top:1px solid var(--brd);padding-top:10px}
+.v-stappe li{font-size:13.5px;line-height:1.5;padding:3px 0;overflow-wrap:anywhere}
+.v-rede{color:var(--muted);font-style:italic;font-size:12px}
+
 .feedback{margin-top:16px;border-radius:var(--r-md);padding:14px 16px;border:1px solid var(--brd)}
 .feedback.good{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 40%,transparent)}
 .feedback.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}

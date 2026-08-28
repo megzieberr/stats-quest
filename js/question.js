@@ -106,14 +106,49 @@ export function mountQuestion(host, q, handlers = {}) {
   hintBtn.addEventListener("click", () => { hintBox.hidden = false; hintBtn.disabled = true; });
   helpRow.appendChild(hintBtn);
 
+  /* ── "Ek's verlore" — die stappe weer ──────────────────────
+     Anders as die Wenk is hierdie knoppie nie eenmalig nie: hy skakel aan en
+     af, en hy bly staan nádat die vraag geantwoord is. Iemand wat halfpad deur
+     'n sleutelvolgorde die draad byster raak, moet dit kan terugkry sonder om
+     die vraag te verloor.
+
+     Hy wys NOOIT die antwoord nie. By 'n calcdo-vraag is q.solution suiwer
+     metode ("Druk SHIFT, 1"), so daardie stappe wys volledig. By elke ander
+     vraagsoort staan die antwoord self in q.solution — "Die grootste
+     frekwensie is 7, by 20–29" — en 'n knoppie wat jy enige oomblik kan druk
+     mag dit nie gee nie. Daar wys ons dus die taak en die wenk, nie q.solution
+     nie. */
+  const verloreBox = el("div", "hint-box verlore"); verloreBox.hidden = true;
+  verloreBox.innerHTML = verloreHtml();
+  const verloreBtn = el("button", "btn ghost small hbtn-lost", "🆘 Ek's verlore");
+  verloreBtn.addEventListener("click", () => {
+    verloreBox.hidden = !verloreBox.hidden;
+    if (!verloreBox.hidden) verloreBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  helpRow.appendChild(verloreBtn);
+
   const feedback = el("div", "feedback"); feedback.hidden = true;
 
   root.appendChild(hintBox);
+  root.appendChild(verloreBox);
   root.appendChild(helpRow);
   root.appendChild(feedback);
   host.appendChild(root);
 
   let geantwoord = false;
+
+  /* Die inhoud van die "Ek's verlore"-paneel. Sien die kommentaar by die
+     knoppie hierbo vir waarom q.solution net by calcdo ingaan. */
+  function verloreHtml() {
+    let h = `<span class="tag">STAPPE</span>`;
+    if (q.task) h += `<div class="v-lyn">${fmt(q.task)}</div>`;
+    h += `<div class="v-lyn">${fmt(q.hint || "Werk die stappe een vir een deur.")}</div>`;
+    if (q.type === "calcdo" && Array.isArray(q.solution) && q.solution.length) {
+      h += `<ol class="v-stappe">` + q.solution.map(s =>
+        `<li>${fmt(s.s)}${s.r ? ` <span class="v-rede">${fmt(s.r)}</span>` : ""}</li>`).join("") + `</ol>`;
+    }
+    return h;
+  }
 
   function oplossingHtml() {
     let html = "";

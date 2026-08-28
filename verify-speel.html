@@ -38,7 +38,16 @@ const werf = document.getElementById("werf");
 let foute = 0, geslaag = 0;
 
 const skryf = (h, k = "") => uit.insertAdjacentHTML("beforeend", `<div class="${k}">${h}</div>`);
-const wag = ms => new Promise(r => setTimeout(r, ms));
+/* Nie setTimeout nie. In 'n weggesteekte oortjie (en die Browser-paneel is
+   altyd weggesteek) knyp die blaaier elke setTimeout op tot 1 sekonde, en dan
+   vat hierdie bank ure in plaas van sekondes. 'n MessageChannel-boodskap is 'n
+   egte macrotask — die DOM en die klik-hanteerders kry net soveel kans — maar
+   hy word nie gewurg nie. Die ms-parameter bly vir leesbaarheid. */
+const wag = () => new Promise(r => {
+  const ch = new MessageChannel();
+  ch.port1.onmessage = () => r();
+  ch.port2.postMessage(0);
+});
 const pad = s => String(s).padEnd(22, " ").replace(/ /g, "&nbsp;");
 const tap = id => {
   const b = werf.querySelector(`[data-keyid="${id}"]`);
@@ -68,7 +77,9 @@ async function doenDoel(g) {
       const xVerskil = nou[i] && nou[i].x !== g.expect[i];
       const fVerskil = g.freq && nou[i] && nou[i].f !== g.freq[i];
       if (xVerskil) { await druk(...syfers(g.expect[i])); await druk("eq"); }
-      else if (fVerskil) { await druk("right", ...syfers(g.freq[i]), "eq"); }
+      /* = laat die wyser IN die FREQ-kolom (dit stap af, nie oor nie), so ◀ vat
+         hom terug X toe voordat die lus na die volgende ry gaan. */
+      else if (fVerskil) { await druk("right", ...syfers(g.freq[i]), "eq", "left"); }
       else await druk("down");
     }
     return;
@@ -77,9 +88,14 @@ async function doenDoel(g) {
   if (g.type === "data") {
     if (g.freq) await druk("shift", "mode", "down", "d4", "d1");   // FREQ aan
     await druk("mode", "d3", "d1");
-    for (let i = 0; i < g.expect.length; i++) {
-      await druk(...syfers(g.expect[i]), "eq");
-      if (g.freq) await druk(...syfers(g.freq[i]), "eq");
+    /* Presies die volgorde van die REGTE fx-991ZA (haar foto's, 2026-08-28), en
+       presies wat die wenk nou belowe: die hele X-kolom eers, elke waarde met =,
+       want = stap AF. Dan ▶ oor na FREQ, ▲ terug tot ry 1, en daardie kolom af. */
+    for (let i = 0; i < g.expect.length; i++) await druk(...syfers(g.expect[i]), "eq");
+    if (g.freq) {
+      await druk("right");
+      for (let k = 0; k < 15; k++) await druk("up");
+      for (let i = 0; i < g.freq.length; i++) await druk(...syfers(g.freq[i]), "eq");
     }
     return;
   }

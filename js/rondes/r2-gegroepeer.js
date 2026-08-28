@@ -104,12 +104,19 @@ const leesFrekTabel = () => {
        anders sit hy en tik in 'n tabel met net een kolom. */
     task: "Sit eers FREQ aan (dit is weer af), gaan dan na 1-VAR en tik die twee kolomme in.",
     goal: { type: "data", expect: t.waardes, freq: t.freks },
-    hint: "Eers SHIFT, MODE, ▼, 4 (STAT), 1 (ON) vir die FREQ-kolom. Dan MODE, 3, 1 vir 1-VAR. Tik 'n x, druk =, tik sy frekwensie, druk = — en so aan.",
+    /* Die sleutelvolgorde is dié van die REGTE fx-991ZA (foto's, 2026-08-28):
+       = loop AF met die X-kolom, hy spring nie oor na FREQ nie. Die masjien vul
+       eers die hele X-kolom, en FREQ is 'n aparte draai met ▶. */
+    hint: "Eers SHIFT, MODE, ▼, 4 (STAT), 1 (ON) vir die FREQ-kolom. Dan MODE, 3, 1 vir 1-VAR. "
+        + "Tik al die x-waardes onder mekaar in, elkeen gevolg deur =. Gaan dan met ▶ na die "
+        + "FREQ-kolom, met ▲ op tot by ry 1, en tik die frekwensies net so onder mekaar in.",
     answerLabel: `x: ${t.waardes.map(v => G(v)).join("; ")} &nbsp;·&nbsp; f: ${t.freks.map(v => G(v)).join("; ")}`,
     solution: [
       { s: "SHIFT, MODE, ▼, 4 (STAT), 1 (ON) — anders is daar net één kolom.", r: "FREQ aan" },
       { s: "MODE, 3 (STAT), 1 (1-VAR) maak die tabel oop." },
-      { s: "Tik 'n x, druk =, tik sy frekwensie, druk =. Herhaal vir elke ry." },
+      { s: "Tik die x-waardes een vir een in, elke keer met =. Die = beweeg jou AF in dieselfde kolom.", r: "X-kolom" },
+      { s: "Druk ▶ om na die FREQ-kolom te gaan, en ▲ tot by ry 1.", r: "oor na FREQ" },
+      { s: "Tik elke frekwensie in, ook elke keer met =.", r: "FREQ-kolom" },
     ],
   };
 };
