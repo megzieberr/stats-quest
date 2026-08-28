@@ -1,0 +1,10 @@
+{
+  "name": "Stats Quest · Graad 9",
+  "short_name": "Stats Quest",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#070b16",
+  "theme_color": "#070b16",
+  "lang": "af",
+  "icons": []
+}

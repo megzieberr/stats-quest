@@ -1,0 +1,17 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+__pycache__/
+.claude/
+
+# ── Werkdokumente bly UIT die publieke repo ──────────────────
+# Hierdie twee dra notas oor 'n regte leerder (dat hy oorweldig
+# gelyk het, sy eksamenkonteks) en oor Megan se eie foute in die
+# bronmateriaal. Die repo is publiek; sulke notas hoort nie daar
+# nie. Hulle bly gewoon op haar skyf.
+# Wil sy hulle tog deel: haal die twee reëls hieronder uit.
+PROJECT-PLAN.md
+PROJECT-STATUS.md

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verify · grafieke, met die oog gemeet</title>
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/quest.css">
+<style>
+  body{font-family:var(--font-body)}
+  #uit{max-width:820px;margin:0 auto;padding:20px;font-family:var(--font-num);font-size:13px;line-height:1.75}
+  .ok{color:var(--good)} .nee{color:var(--bad)} .kop{color:var(--accent);font-weight:700}
+  #werf{width:343px;margin:0 auto}      /* presies die breedte van 'n 375px-foon se kolom */
+  #galery{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:24px}
+  #galery > div{width:343px;border:1px solid var(--brd);border-radius:6px;padding:10px}
+  #galery h4{font-size:12px;color:var(--muted);margin-bottom:6px;font-family:var(--font-num)}
+</style>
+</head>
+<body>
+<div id="uit"><p class="muted">Meet…</p></div>
+<div id="werf"></div>
+<h3 style="text-align:center;font-family:var(--font-display);margin-top:30px">Een van elke soort, om self na te kyk</h3>
+<div id="galery"></div>
+
+<script type="module">
+/* ============================================================
+   VERIFY · GRAFIEKE — met die oog gemeet
+   ------------------------------------------------------------
+   Skermkiekies werk nie in hierdie Browser-paneel nie, so "ek het
+   daarna gekyk" moet iets anders beteken as 'n prentjie. Hierdie
+   bladsy monteer elke grafiekvraag by presies die breedte van 'n
+   375px-foon se kolom (343px) en MEET dan die SVG self:
+
+     1. val enige teks buite die viewBox? (dan is dit afgesny)
+     2. oorvleuel enige twee stukke teks mekaar?
+     3. is die teks groot genoeg om op 'n foon te lees?
+     4. loop enige tekening oor die kolom se rand?
+
+   Die galery onderaan wys een van elke soort, sodat 'n mens ook
+   met die oog kan kyk as die bladsy in 'n gewone blaaier oopgaan.
+   ============================================================ */
+import { mountQuestion } from "./js/question.js";
+import { ALLE_VAARDIGHEDE } from "./js/rondes/r3-grafieke.js";
+
+const uit = document.getElementById("uit");
+const werf = document.getElementById("werf");
+const galery = document.getElementById("galery");
+let foute = 0, toetse = 0;
+
+const skryf = (h, k = "") => uit.insertAdjacentHTML("beforeend", `<div class="${k}">${h}</div>`);
+const kyk = (naam, v, b) => { toetse++; if (!v) { foute++; skryf(`✗ ${naam}: ${b}`, "nee"); } };
+const wag = ms => new Promise(r => setTimeout(r, ms));
+const pad = s => String(s).padEnd(20, " ").replace(/ /g, "&nbsp;");
+
+const GRAFIEKVRAE = [
+  "staafLees", "lynLees", "dstaafVerskil", "stamBlaarLees",
+  "histogramModaal", "boksSnorLees", "sirkelGrootste",
+  "persentasieToename", "boksSnorIkv",
+];
+
+const ROLLE = 40;
+
+(async () => {
+  uit.innerHTML = "";
+  skryf(`<span class="kop">ELKE GRAFIEKVRAAG — ${ROLLE} rolle elk, by 343px</span><br>`);
+
+  for (const naam of GRAFIEKVRAE) {
+    let afgesny = 0, botsings = 0, oorRand = 0, kleinsteTeks = 99, monster = "";
+
+    for (let i = 0; i < ROLLE; i++) {
+      werf.innerHTML = "";
+      const q = ALLE_VAARDIGHEDE[naam]();
+      if (!q) continue;
+      mountQuestion(werf, q, { onResult() {}, onContinue() {} });
+      await wag(12);
+
+      // loop enige element oor die kolom se rand?
+      const kolom = werf.getBoundingClientRect();
+      [...werf.querySelectorAll("*")].forEach(e => {
+        const b = e.getBoundingClientRect();
+        if (b.width > 0 && (b.right > kolom.right + 1 || b.left < kolom.left - 1)) oorRand++;
+      });
+
+      const svg = werf.querySelector(".q-graaf svg");
+      if (!svg) continue;                       // stam-en-blaar is 'n tabel
+      const vb = svg.viewBox.baseVal;
+      const skaal = svg.getBoundingClientRect().width / vb.width;
+
+      const T = [...svg.querySelectorAll("text")].map(t => ({ t: t.textContent, b: t.getBBox() }));
+      T.forEach(x => {
+        if (x.b.x < -1 || x.b.x + x.b.width > vb.width + 1 || x.b.y < -1 || x.b.y + x.b.height > vb.height + 1) {
+          afgesny++; monster = monster || `afgesny: "${x.t}"`;
+        }
+      });
+      for (let a = 0; a < T.length; a++) for (let c = a + 1; c < T.length; c++) {
+        const A = T[a].b, B = T[c].b;
+        if (A.x < B.x + B.width - 0.5 && B.x < A.x + A.width - 0.5
+         && A.y < B.y + B.height - 0.5 && B.y < A.y + A.height - 0.5) {
+          botsings++; monster = monster || `oorvleuel: "${T[a].t}" × "${T[c].t}"`;
+        }
+      }
+      if (T.length) {
+        const fs = parseFloat(getComputedStyle(svg.querySelector("text")).fontSize) * skaal;
+        kleinsteTeks = Math.min(kleinsteTeks, fs);
+      }
+    }
+
+    kyk(naam, afgesny === 0, `${afgesny} stukke teks val buite die viewBox — ${monster}`);
+    kyk(naam, botsings === 0, `${botsings} etikette oorvleuel — ${monster}`);
+    kyk(naam, oorRand === 0, `${oorRand} elemente loop oor die kolom se rand`);
+    kyk(naam, kleinsteTeks === 99 || kleinsteTeks >= 8, `teks is net ${kleinsteTeks.toFixed(1)}px op 'n foon — te klein`);
+
+    const skoon = afgesny === 0 && botsings === 0 && oorRand === 0 && (kleinsteTeks === 99 || kleinsteTeks >= 8);
+    skryf(`${skoon ? "✓" : "✗"} ${pad(naam)} ${ROLLE} rolle · teks ${kleinsteTeks === 99 ? "—" : kleinsteTeks.toFixed(1) + "px"}`, skoon ? "ok" : "nee");
+  }
+
+  /* die galery — een van elke soort, om regtig na te kyk */
+  for (const naam of GRAFIEKVRAE) {
+    const q = ALLE_VAARDIGHEDE[naam]();
+    if (!q || !q.graaf) continue;
+    const d = document.createElement("div");
+    d.innerHTML = `<h4>${naam}</h4><p class="small" style="margin-bottom:8px">${q.prompt}</p>${q.graaf}`;
+    galery.appendChild(d);
+  }
+  werf.innerHTML = "";
+
+  skryf(`<br><span class="kop">${"─".repeat(44)}</span>`);
+  skryf(foute === 0
+    ? `✓ ALLES DEUR — ${toetse} metings, niks afgesny, niks oorvleuel`
+    : `✗ ${foute} probleme uit ${toetse} metings`, foute === 0 ? "ok" : "nee");
+  window.__KLAAR__ = { foute, toetse };
+})();
+</script>
+</body>
+</html>

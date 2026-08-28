@@ -1,0 +1,1553 @@
+/* ============================================================
+   BLIPWORK — "System Window" theme (Solo Leveling aesthetic)
+   Near-black deep-navy base · thin luminous electric-blue panel
+   borders · low, elegant outer glow · sharp/small-radius corners.
+   Violet-purple reserved for rare moments (level-ups, hatching).
+   Fonts: Space Grotesk (display) · Sora (body) · JetBrains Mono (numbers).
+   Set --chapter (chapter hue) and --accent (current quest shade) on a
+   container; components read those for all colour accents. The
+   per-chapter shade-family mechanism (js/config.js) is untouched —
+   only the base palette/radius/glow moved from teal-Holo to SL-blue.
+
+   Diagram engines (js/engine/*.js) and the in-app Casio calculator
+   were authored for a dark backdrop. The whole app is dark again, so
+   (unlike the cream Study-Bunny build) diagrams no longer need a
+   separate re-declared "device screen" panel — they sit directly in
+   the same dark system-window surfaces as everything else, at least
+   as dark as the cream build's screen tokens were.
+   ============================================================ */
+:root{
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:"Sora",system-ui,sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,monospace;
+
+  --bg:#070b16; --bg2:#0a1020;
+  --panel:rgba(11,20,40,.62); --panel-solid:#0b1220;
+  --brd:rgba(58,160,255,.20); --brd-2:rgba(58,160,255,.42);
+  --ink:#dbeaff; --muted:#7fa3d4; --faint:#43608c;
+
+  --accent:#3aa0ff;          /* current quest shade (overridden per screen) */
+  --chapter:#7b5cff;         /* current chapter hue (overridden per screen) */
+  --accent2:#7b5cff;         /* violet — reserved for rare/level-up moments */
+
+  --good:#34d399; --good-bg:rgba(52,211,153,.12);
+  --bad:#fb7185;  --bad-bg:rgba(251,113,133,.12);
+  --warn:#fcd34d;
+
+  --r-sm:2px; --r-md:3px; --r-lg:4px; --r-xl:6px;
+
+  /* graph element colours (used by .sg-* below) — untouched through
+     every theme, tuned for legibility on a dark backdrop */
+  --g-ink:#cfeef4; --g-muted:#86b4c2; --g-axis:rgba(180,230,240,.45);
+  --g-grid:rgba(127,182,196,.16); --g-read:#fcd34d; --g-out:#fb7185;
+  /* function-graph curve colours (f / g / a third) */
+  --fg-a:#6fd0ff; --fg-b:#fb7185; --fg-c:#c4b5fd;
+  /* trig-graph curve colours (f / g) */
+  --tg-a:#818cf8; --tg-b:#fb7185;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+/* solid dark base under the fixed decorative layers — keeps overscroll
+   rubber-banding and beyond-viewport regions navy, never white */
+html{background:var(--bg)}
+body{
+  font-family:var(--font-body); color:var(--ink); line-height:1.5;
+  background:
+    radial-gradient(1000px 620px at 82% -8%, color-mix(in srgb,var(--chapter) 12%,transparent), transparent 60%),
+    radial-gradient(820px 560px at -10% 108%, color-mix(in srgb,var(--accent) 10%,transparent), transparent 55%),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  background-attachment:fixed; min-height:100vh;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+body::before{                                  /* faint scan grid — holo-window texture */
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:linear-gradient(rgba(58,160,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(58,160,255,.045) 1px,transparent 1px);
+  background-size:36px 36px; mask-image:radial-gradient(circle at 50% 22%,#000,transparent 88%);
+}
+#app{position:relative;z-index:1}
+.view{max-width:520px;margin:0 auto;padding:22px 16px 96px;min-height:100vh}
+
+/* ---------- typography helpers ---------- */
+h1,h2,h3{font-family:var(--font-display);font-weight:700;letter-spacing:.2px;line-height:1.12}
+h1{font-size:26px;text-shadow:0 0 18px color-mix(in srgb,var(--accent) 28%,transparent)}
+h2{font-size:20px} h3{font-size:17px}
+.eyebrow{font-family:var(--font-display);font-weight:600;letter-spacing:2.5px;text-transform:uppercase;font-size:10.5px;color:var(--muted)}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.small{font-size:13px} .center{text-align:center}
+.num{font-family:var(--font-num)}
+
+/* ---------- sparkle flourish (✦ accents beside system headings) ----------
+   Faint four-point-sparkle accents, borrowed from the "CUSTOMIZE YOUR
+   BLIP" mockup framing. Static by default (a quiet accent, not motion);
+   .tw opts a specific instance into a slow opacity twinkle — reserved
+   for the results LEVEL UP notice, per the restraint rule (no motion
+   soup on every heading). Opacity/scale only — never transform:none at
+   the end of the cascade, and nothing here touches layout. */
+.sparkle{display:inline-block;font-size:.6em;color:color-mix(in srgb,var(--accent) 70%,#fff 30%);
+  opacity:.75;vertical-align:.34em;margin:0 .1em;line-height:1}
+.sparkle.tw{animation:sparkle-twinkle 1.7s ease-in-out infinite}
+.sparkle.tw:last-of-type{animation-delay:.55s}
+@keyframes sparkle-twinkle{0%,100%{opacity:.4;transform:scale(.82)}50%{opacity:1;transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.sparkle.tw{animation:none;opacity:.75}}
+
+/* ---------- crystal currency glyph ----------
+   Presentation-only reskin: 💎 replaces 🪙 everywhere gold is shown.
+   The emoji itself already reads blue/white, so no colour tint is
+   needed — just a soft accent-blue glow to tie it into the "System
+   Window" glow language used elsewhere (chips, borders, headings). */
+.crystal{display:inline-block;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 65%,transparent));font-size:.95em;vertical-align:-1px}
+
+/* ---------- buttons ---------- */
+.btn{font-family:var(--font-display);font-weight:600;font-size:15px;border:1px solid var(--brd-2);background:var(--panel);color:var(--ink);
+  padding:13px 18px;border-radius:var(--r-md);cursor:pointer;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{color:#04101a;background:var(--accent);border-color:transparent;box-shadow:0 6px 22px -8px color-mix(in srgb,var(--accent) 75%,transparent)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent}
+.btn.big{width:100%;padding:16px;font-size:16px}
+.btn.small{padding:9px 13px;font-size:13px}
+.link-btn{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:8px}
+.link-btn:hover{color:var(--ink)}
+
+/* ---------- top bar / chrome ---------- */
+.chrome{display:flex;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto;padding:14px 16px 0}
+.brand{font-family:var(--font-display);font-weight:700;letter-spacing:.5px;font-size:15px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+.brand .brand-logo{width:24px;height:24px;object-fit:contain;display:block;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 55%,transparent))}
+.xpchip{font-family:var(--font-num);font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--brd);padding:6px 12px;border-radius:999px}
+.xpchip b{color:var(--warn)}
+.chrome-right{display:flex;align-items:center;gap:10px}
+
+/* ---------- LOGIN ---------- */
+.login{max-width:420px;margin:0 auto;padding-top:6px}
+.login-head{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.login-logo{position:relative;width:52px;height:52px;border-radius:var(--r-xl);display:grid;place-items:center;background:var(--panel);border:1px solid var(--brd-2);
+  box-shadow:0 0 22px -5px color-mix(in srgb,var(--accent) 65%,transparent),0 0 46px -16px color-mix(in srgb,var(--accent) 45%,transparent);
+  overflow:visible;padding:5px}
+.login-logo img{width:100%;height:100%;object-fit:contain;display:block;border-radius:inherit;overflow:hidden}
+/* faint sparkle beside the logo — the login screen's "touch" of the
+   same flourish used on the system headings, kept static (no motion) */
+.login-logo::after{content:"✦";position:absolute;top:-7px;right:-7px;font-size:12px;line-height:1;
+  color:color-mix(in srgb,var(--accent) 78%,#fff 22%);text-shadow:0 0 8px color-mix(in srgb,var(--accent) 70%,transparent);
+  opacity:.9;pointer-events:none}
+.login-head h1{font-size:24px}
+.login-body{display:flex;flex-direction:column}
+.login-prompt{font-family:var(--font-display);font-weight:600;font-size:18px;margin:6px 0 12px}
+.login-search,.login-input{font-family:var(--font-body);font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--brd-2);border-radius:var(--r-md);padding:13px 15px;margin-bottom:12px;width:100%;outline:none}
+.login-search:focus,.login-input:focus{border-color:var(--accent)}
+/* show/hide toggle on a password field (playtest fix, 2026-08-21) — wraps the
+   input, which keeps its own margin-bottom:0 here so the WRAPPER carries the
+   12px gap instead; padding-right on the input clears the 44px button so the
+   eye sits inside the existing box without shifting the field's width/position. */
+.pw-field{position:relative;margin-bottom:12px}
+.pw-field .login-input{margin-bottom:0;padding-right:44px}
+.pw-eye{position:absolute;top:0;right:0;bottom:0;width:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;font-size:17px;line-height:1;color:var(--muted);cursor:pointer;opacity:.75}
+.pw-eye:hover,.pw-eye:focus-visible{opacity:1;color:var(--ink)}
+.pw-eye.is-on{opacity:1;color:var(--accent)}
+.login-list{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto;margin-bottom:10px}
+.login-name{font-family:var(--font-body);font-weight:500;font-size:16px;text-align:left;color:var(--ink);background:var(--panel);border:1px solid var(--brd-2);border-radius:var(--r-md);padding:14px 16px;cursor:pointer;transition:.13s}
+.login-name:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.newtag{font-family:var(--font-display);font-weight:600;font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:#04241a;background:var(--good);padding:2px 7px;border-radius:99px;margin-left:6px}
+.login-err{color:var(--bad);font-size:13.5px;margin-bottom:10px}
+.login-body .back{align-self:flex-start;margin-bottom:4px;font-size:14px}
+.login-swap{display:block;margin:14px auto 0;color:var(--muted);font-size:14px;background:none;border:0;cursor:pointer}
+.login-swap:hover{color:var(--ink)}
+
+/* ---------- cards — the base "system window" surface ---------- */
+.card{background:var(--panel);border:1px solid var(--brd);border-radius:var(--r-lg);padding:16px;
+  backdrop-filter:blur(8px);box-shadow:0 0 0 1px rgba(58,160,255,.03),0 10px 30px -18px rgba(58,160,255,.35)}
+
+/* ---------- HUB · chapter blocks ---------- */
+.hub-head{margin:6px 0 18px}
+.hub-head h1{margin-top:2px}
+
+/* install ("add to home screen") banner */
+.install-banner{display:flex;align-items:center;gap:12px;position:relative;margin-bottom:14px;padding:14px 16px}
+.install-ico{font-size:24px;flex:0 0 auto}
+.install-body b{font-family:var(--font-display);font-weight:600;font-size:15px}
+.install-body p{margin-top:2px}
+.install-foot{margin-left:auto;flex:0 0 auto}
+.install-x{position:absolute;top:7px;right:10px;background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;line-height:1}
+.install-x:hover{color:var(--ink)}
+.chapter-cards{display:flex;flex-direction:column;gap:14px}
+.ch-card{position:relative;border-radius:var(--r-lg);padding:18px;cursor:pointer;color:var(--ink);overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--cc) 45%,var(--brd-2));
+  background:color-mix(in srgb,var(--cc) 16%,var(--bg2));
+  box-shadow:0 0 0 1px rgba(58,160,255,.03),0 4px 20px -12px color-mix(in srgb,var(--cc) 55%,transparent);
+  transition:transform .2s,box-shadow .2s}
+.ch-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(160px 100px at 88% 8%,color-mix(in srgb,var(--cc) 22%,transparent),transparent 70%)}
+.ch-card:hover{transform:translateY(-3px);box-shadow:0 0 0 1px rgba(58,160,255,.05),0 14px 32px -14px color-mix(in srgb,var(--cc) 60%,transparent)}
+.ch-card.locked{opacity:.5;filter:saturate(.55);cursor:default}
+.ch-card .ico{font-size:26px}
+.ch-card h2{margin-top:8px;display:flex;align-items:center;gap:10px;color:var(--ink)}
+.ch-card p{color:var(--muted);font-size:13px;margin-top:4px}
+.ch-meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.ch-prog{height:6px;border-radius:99px;background:rgba(58,160,255,.14);margin-top:8px;overflow:hidden}
+.ch-prog i{display:block;height:100%;width:var(--p,0%);border-radius:99px;background:var(--cc,var(--accent));box-shadow:0 0 8px color-mix(in srgb,var(--cc,var(--accent)) 70%,transparent)}
+.ch-foot{margin-top:14px}
+.pill{font-family:var(--font-display);font-weight:600;font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+.pill.open{color:#04241a;background:var(--good)}
+.pill.soon{color:var(--muted);background:rgba(58,160,255,.10)}
+
+/* ---------- CHAPTER · quest map ---------- */
+.chap-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:6px 0 18px}
+.quest-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quest{position:relative;border-radius:var(--r-md);padding:13px;cursor:pointer;min-height:128px;display:flex;flex-direction:column;overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--qc) 45%,var(--brd-2));
+  background:color-mix(in srgb,var(--qc) 14%,var(--bg2));
+  box-shadow:0 0 0 1px rgba(58,160,255,.03);
+  transition:transform .16s,box-shadow .16s}
+.quest:hover{transform:translateY(-3px);box-shadow:0 10px 24px -14px color-mix(in srgb,var(--qc) 60%,transparent)}
+.quest.locked{opacity:.5;filter:saturate(.5);cursor:default}
+.quest .qn{font-family:var(--font-num);font-weight:700;font-size:13px;color:var(--qc);width:28px;height:28px;border-radius:var(--r-sm);display:grid;place-items:center;
+  background:color-mix(in srgb,var(--qc) 20%,transparent);border:1px solid color-mix(in srgb,var(--qc) 48%,transparent)}
+.quest h3{font-size:14px;margin-top:10px;line-height:1.2;color:var(--ink)}
+.quest p{font-size:11.5px;color:var(--muted);margin-top:4px}
+.quest .qstate{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);padding-top:10px}
+.quest .qstate .led{width:7px;height:7px;border-radius:99px;background:var(--qc);box-shadow:0 0 8px var(--qc)}
+.quest .qcheck{position:absolute;top:11px;right:12px;color:var(--qc);font-size:15px}
+/* DICE-PLAN.md 🎲 card — same .quest look, just spans the full grid width
+   and sits above the quest list (session 0b, 2026-08-21). Not a restyle. */
+.dice-card{grid-column:1/-1;min-height:auto;flex-direction:row;align-items:center;gap:12px}
+.dice-card .qn{font-size:18px}
+.dice-card h3{margin-top:0}
+.dice-card p{margin-top:1px}
+.dice-card .qstate{margin-top:0;padding-top:0;margin-left:auto;flex:0 0 auto}
+.dice-card.busy{opacity:.6;pointer-events:none}
+
+/* FUNFUN-PART2-BRIEF.md D7 📈 — the Fun Functions strip. Same visual family
+   as the .quest cards (per-tile --qc accent, thin luminous border, small
+   radii), just small enough that all 15 tiles fit on a phone without turning
+   the chapter screen into a scroll marathon: three across at 375px. Only the
+   strip is defined here — everything INSIDE a Fun Functions quest is styled
+   by js/funfun/styles.css, loaded into a shadow root, and cannot reach these
+   rules (or be reached by them). */
+.ff-strip{grid-column:1/-1;margin-top:2px}
+.ff-strip-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ff-strip-title{font-family:var(--font-display);font-weight:600;font-size:14px;color:var(--ink)}
+.ff-strip-blurb{margin-top:2px}
+.ff-strip-msg{margin:6px 0 2px}
+.ff-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.ff-tile{position:relative;text-align:left;font:inherit;cursor:pointer;overflow:hidden;
+  display:flex;flex-direction:column;gap:4px;min-height:88px;padding:9px;border-radius:var(--r-md);
+  border:1px solid color-mix(in srgb,var(--qc) 45%,var(--brd-2));
+  background:color-mix(in srgb,var(--qc) 14%,var(--bg2));
+  transition:transform .16s,box-shadow .16s}
+.ff-tile:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 10px 24px -14px color-mix(in srgb,var(--qc) 60%,transparent)}
+.ff-tile.locked{opacity:.5;filter:saturate(.5);cursor:default}
+.ff-tile .qn{font-family:var(--font-num);font-weight:700;font-size:11px;color:var(--qc);width:22px;height:22px;border-radius:var(--r-sm);display:grid;place-items:center;
+  background:color-mix(in srgb,var(--qc) 20%,transparent);border:1px solid color-mix(in srgb,var(--qc) 48%,transparent)}
+.ff-tile .qcheck{position:absolute;top:8px;right:9px;color:var(--qc);font-size:13px}
+.ff-tile .ff-tt{font-family:var(--font-display);font-weight:600;font-size:11.5px;line-height:1.2;color:var(--ink)}
+.ff-tile .ff-ts{margin-top:auto;font-family:var(--font-num);font-size:10px;color:var(--muted)}
+
+/* The mounted quest's own screen (js/funfun-play.js). The host element is
+   just a box: its shadow root carries all of Fun Functions' CSS. Pulled out
+   to the full view width at phone size, because a graph inside two nested
+   16px paddings loses real drawing room. */
+.ff-play-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ff-play-top .ptitle{flex:1;font-family:var(--font-display);font-weight:600;font-size:14px;color:var(--ink)}
+.ff-play-top .ff-back{font-size:26px;line-height:1}
+.ff-host{display:block;margin:0 -16px}
+
+/* ---------- PLAY screen ---------- */
+.play-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.play-top .ptitle{flex:1;font-family:var(--font-display);font-weight:600;font-size:14px;color:var(--ink)}
+.play-top .pcount{font-family:var(--font-num);font-size:12px;color:var(--muted)}
+.pbar{height:6px;border-radius:99px;background:rgba(58,160,255,.12);overflow:hidden;margin-bottom:18px}
+.pbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,#fff),var(--accent));transition:width .35s}
+
+.play-tip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;line-height:1.5;color:var(--muted);background:color-mix(in srgb,var(--accent) 9%,transparent);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);border-radius:var(--r-md);padding:9px 12px;margin-bottom:14px}
+.play-tip .tip-calc{font-size:14px;background:rgba(58,160,255,.08);border:1px solid rgba(58,160,255,.18);border-radius:var(--r-sm);padding:1px 6px;cursor:pointer;line-height:1.4}
+.play-tip .tip-close{margin-left:auto;font-family:var(--font-display);font-size:12px;font-weight:600;color:var(--accent);background:none;border:none;cursor:pointer;padding:2px 4px}
+
+/* hands-on calculator task (Quest 1) */
+.q-task{font-size:13px;color:var(--muted);margin:-2px 0 10px}
+.q-calc{max-width:340px;margin:8px auto 4px}
+.q-calc.locked{opacity:.55;pointer-events:none;filter:saturate(.55)}
+.q-check{display:flex;justify-content:center;margin-top:14px}
+.q-check .btn{min-width:200px}
+.feedback .fb-foot{display:flex;gap:10px;flex-wrap:wrap}
+.feedback .fb-sub{margin-top:2px}
+
+.q-prompt{font-size:16px;line-height:1.55;margin-bottom:14px;color:var(--ink)}
+.q-prompt b,.q-prompt .hl{color:var(--accent);font-weight:600}
+/* mean symbol x̄, everywhere except the calculator LCD (which has its own
+   .lcd-ov — same recipe, its own colour context): a CSS border-top on an
+   inline-block sits centred over the x by construction (box width = glyph
+   width), unlike the combining macron character, which this app's fonts
+   don't reliably stack (playtest fix, 2026-08-21; see js/ui.js xbarHtml). */
+.xbar{border-top:1px solid currentColor;display:inline-block;line-height:1.05}
+
+/* ---------- diagram "device screen" panel ----------
+   The whole app is dark, so this is just the same low-glow system
+   window as everything else — no palette re-declaration needed.
+   The .sg-/.fg-/.tg-/.t2-/.sd-/.ag-/.vn-/.tr-/.tl- engine styles
+   below read --g-*/--accent directly and are otherwise untouched. */
+.q-graph,.q-graphs .gpane{
+  background:color-mix(in srgb,black 22%,var(--bg));
+  border:1px solid var(--brd); border-radius:var(--r-md);
+  box-shadow:inset 0 0 26px rgba(58,160,255,.05),0 0 0 1px rgba(58,160,255,.03);
+  padding:12px 10px 8px}
+.q-graph{margin-bottom:16px}
+.q-graph .cap{font-family:var(--font-num);font-size:11px;color:var(--faint);text-align:center;margin-top:4px}
+
+/* options (mc / reason / yesno) */
+.q-options{display:flex;flex-direction:column;gap:10px}
+.q-options.grid2{display:grid;grid-template-columns:1fr 1fr}
+.q-options.yesno{grid-template-columns:1fr 1fr;display:grid}
+.opt{font-family:var(--font-body);font-weight:500;font-size:15px;text-align:left;color:var(--ink);background:var(--panel);
+  border:1px solid var(--brd-2);border-radius:var(--r-md);padding:14px 16px;cursor:pointer;transition:.13s}
+.opt:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.opt:disabled{cursor:default}
+.opt.big{text-align:center;font-size:17px;padding:18px}
+.opt.is-correct{border-color:var(--good);background:var(--good-bg);color:#bff3df}
+.opt.is-wrong{border-color:var(--bad);background:var(--bad-bg);color:#ffd0d8}
+
+/* tap targets on a graph */
+.q-tap-hint{font-size:13px;color:var(--muted);margin-bottom:8px}
+.hit{cursor:pointer;fill:transparent;stroke:transparent;transition:.12s}
+.hit[data-shape="stroke"]{stroke:transparent}
+.hit:hover{fill:color-mix(in srgb,var(--accent) 22%,transparent);stroke:var(--accent)}
+.hit[data-shape="stroke"]:hover{stroke:color-mix(in srgb,var(--accent) 70%,transparent);fill:none}
+.hit.locked{pointer-events:none}
+.hit.show-correct{fill:color-mix(in srgb,var(--good) 26%,transparent);stroke:var(--good)}
+.hit.show-correct[data-shape="stroke"]{stroke:var(--good);fill:none}
+.hit.show-wrong{fill:color-mix(in srgb,var(--bad) 26%,transparent);stroke:var(--bad)}
+
+/* keypad */
+.keypad{margin-top:4px}
+.kdisp{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-family:var(--font-num);font-size:28px;font-weight:500;
+  background:rgba(58,160,255,.05);border:1px solid var(--brd-2);border-radius:var(--r-md);padding:14px 18px;min-height:62px;margin-bottom:10px}
+.kdisp .unit{color:var(--faint);font-size:15px;font-family:var(--font-body)}
+.kdisp.empty .kval{color:var(--faint)}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.key{font-family:var(--font-num);font-weight:500;font-size:22px;color:var(--ink);background:var(--panel);border:1px solid var(--brd-2);
+  border-radius:var(--r-md);padding:17px 0;cursor:pointer;transition:.1s;text-align:center;user-select:none}
+.key:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.key:active{transform:scale(.96)}
+.key.wide{grid-column:span 3}
+.key.del{color:var(--warn)}
+.key.submit{color:#04101a;background:var(--accent);border-color:transparent;font-family:var(--font-display);font-weight:600;font-size:16px}
+
+/* help: hint bar, feedback / explanation, I'm lost */
+.help-row{display:flex;gap:9px;margin-top:16px}
+.help-row .btn{flex:1}
+.hbtn-lost{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.hint-box{margin-top:14px;border-radius:var(--r-md);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);
+  background:color-mix(in srgb,var(--warn) 8%,transparent);padding:12px 14px;font-size:14px;line-height:1.5}
+.hint-box .tag{font-family:var(--font-display);font-weight:600;color:var(--warn);font-size:12px;letter-spacing:.5px;margin-right:6px}
+
+.feedback{margin-top:16px;border-radius:var(--r-md);padding:14px 16px;border:1px solid var(--brd)}
+.feedback.good{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 40%,transparent)}
+.feedback.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.fb-head{font-family:var(--font-display);font-weight:700;font-size:16px;margin-bottom:6px}
+.feedback.good .fb-head{color:var(--good)} .feedback.bad .fb-head{color:var(--bad)}
+.fb-answer{font-size:14px;margin-bottom:8px}
+.fb-answer b{color:var(--ink)}
+.sol{margin-top:8px;border-top:1px solid var(--brd);padding-top:10px}
+.sol-step{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:4px 0;align-items:baseline}
+.sol-step{flex-wrap:wrap}   /* a long reason wraps UNDER the statement instead of widening the page (her phone find, 2026-08-22) */
+.sol-step .s{color:var(--ink)} .sol-step .r{color:var(--muted);font-style:italic;font-size:12px;text-align:right;flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+/* the calm verdict for a steps chain that got there after a retry — not the red "Not quite" (her ruling 2026-08-22) */
+.feedback.soft{background:color-mix(in srgb,var(--warn) 10%,transparent);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.feedback.soft .fb-head{color:var(--warn)}
+.q-step-mark.retried{color:var(--warn);font-weight:500;font-size:12px}
+.fb-foot{margin-top:12px}
+
+/* concept modal ("I'm lost") */
+.modal-scrim{position:fixed;inset:0;z-index:50;background:rgba(3,6,14,.74);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.modal{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:var(--panel-solid);border:1px solid var(--brd-2);
+  border-radius:var(--r-xl) var(--r-xl) 0 0;padding:22px 20px 28px;box-shadow:0 -20px 60px -20px #000,0 0 0 1px rgba(58,160,255,.05)}
+.modal .mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.modal .meyebrow{font-family:var(--font-display);font-weight:600;letter-spacing:1.5px;text-transform:uppercase;font-size:10.5px;color:var(--warn)}
+.modal h2{margin:2px 0 12px}
+.concept p{font-size:14.5px;line-height:1.62;margin-bottom:11px;color:#dff1f6}
+.concept b{color:#fff}
+.concept .formula{font-family:var(--font-num);background:rgba(58,160,255,.06);border:1px solid var(--brd);border-radius:var(--r-sm);
+  padding:10px 12px;margin:4px 0 12px;font-size:14px;color:var(--accent)}
+.concept ul{margin:0 0 12px 18px;font-size:14px;line-height:1.6}
+.concept .eg{border-left:2px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px;color:var(--muted);font-size:13.5px}
+
+/* xp pop in play footer */
+.xp-pop{font-family:var(--font-num);font-size:14px;text-align:center;min-height:20px;margin-bottom:10px}
+.xp-pop.good{color:var(--good)} .xp-pop.bad{color:var(--bad)}
+
+/* ---------- RESULTS ---------- */
+.result-card{text-align:center;padding:26px 20px}
+.result-emoji{font-size:46px}
+.result-card h1{margin:6px 0}
+.big-score{font-family:var(--font-num);font-size:50px;font-weight:700;color:var(--accent);margin:4px 0;text-shadow:0 0 22px color-mix(in srgb,var(--accent) 40%,transparent)}
+.result-msg{margin:14px 0;border-radius:var(--r-md);padding:11px 14px;font-size:14px}
+.result-msg.good{background:var(--good-bg);color:#bff3df} .result-msg.warn{background:color-mix(in srgb,var(--warn) 10%,transparent);color:var(--warn)}
+.badge-pop{margin:14px auto;display:inline-flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--font-display);font-weight:700;color:var(--accent2);text-shadow:0 0 16px color-mix(in srgb,var(--accent2) 45%,transparent)}
+.badge-pop .bi{font-size:34px}
+.result-actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+
+/* data table (grouped-data questions) */
+.q-table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-family:var(--font-num);font-size:13px}
+.q-table th,.q-table td{border:1px solid var(--brd);padding:7px 9px;text-align:center}
+.q-table th{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink);font-weight:500}
+.q-table td{color:var(--muted)}
+.q-table tr:last-child td{color:var(--ink);font-weight:500}
+
+/* a row of graphs side by side (e.g. comparing two box plots) */
+.q-graphs{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.q-graphs .glabel{font-family:var(--font-num);font-size:11px;color:var(--muted);text-align:center;margin-bottom:2px}
+
+/* ============================================================
+   STATS GRAPH ENGINE element styles (.sg-*) — unchanged, reads
+   --g-*/--accent tokens directly
+   ============================================================ */
+.sg{width:100%;height:auto;display:block;font-family:var(--font-num)}
+.sg text{fill:var(--g-muted)}
+.sg-axis{stroke:var(--g-axis);stroke-width:1}
+.sg-grid{stroke:var(--g-grid);stroke-width:.5}
+.sg-lab{font-size:9.5px}
+.sg-title{font-size:10.5px;fill:var(--g-ink)}
+.sg-val{font-size:9.5px;fill:var(--g-ink)}
+.sg-box{stroke:var(--accent);stroke-width:2;fill:color-mix(in srgb,var(--accent) 16%,transparent)}
+.sg-med{stroke:var(--accent);stroke-width:2.6}
+.sg-whisk{stroke:var(--accent);stroke-width:1.7}
+.sg-outlier{fill:var(--g-out)}
+.sg-line{stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.sg-pt{fill:var(--accent)}
+.sg-read{stroke:var(--g-read);stroke-width:1.2;stroke-dasharray:3 3}
+.sg-read-dot{fill:var(--g-read)}
+.sg-read-lab{fill:var(--g-read);font-size:9.5px;font-weight:700}
+.sg-bar{fill:color-mix(in srgb,var(--accent) 28%,transparent);stroke:var(--accent);stroke-width:1.2}
+
+/* timeline engine (.tl-*) */
+.tl-axis{stroke:var(--g-axis);stroke-width:1.6}
+.tl-tick{stroke:var(--g-axis);stroke-width:1.4}
+.tl-tlab{font-size:10px;fill:var(--g-muted)}
+.tl-role{font-size:11px;font-weight:700;fill:var(--accent)}
+.tl-amt{font-size:10.5px;font-weight:700;fill:var(--g-ink)}
+.tl-arc{stroke:var(--accent);stroke-width:1.8;stroke-dasharray:4 3;opacity:.9}
+.tl-arrow{fill:var(--accent)}
+.tl-arclab{font-size:10px;font-weight:700;fill:var(--accent)}
+.tl-title{font-size:10px;fill:var(--g-muted)}
+
+/* venn engine (.vn-*) — accent fills sit UNDER the outlines at low opacity */
+.vn{width:100%;height:auto;display:block;font-family:var(--font-num)}
+.vn [fill="var(--accent)"]{opacity:.30}
+.vn-rect{fill:rgba(255,255,255,.02);stroke:var(--g-axis);stroke-width:1.4}
+.vn-circle{fill:none;stroke:var(--accent);stroke-width:2}
+.vn-slab{font-size:10.5px;fill:var(--g-muted);font-weight:700}
+.vn-name{font-size:12px;fill:var(--accent);font-weight:700}
+.vn-reg{font-size:11px;fill:var(--g-ink);font-weight:600}
+.vn-tappable .vn-reg{pointer-events:none}
+
+/* tree engine (.tr-*) */
+.tr{width:100%;height:auto;display:block;font-family:var(--font-num)}
+.tr-branch{stroke:var(--g-axis);stroke-width:1.5}
+.tr-branch.hot{stroke:var(--accent);stroke-width:2.6}
+.tr-node{fill:color-mix(in srgb,var(--accent) 22%,var(--bg2));stroke:var(--accent);stroke-width:1.6}
+.tr-node.tr-root{r:5;fill:var(--accent)}
+.tr-node.leaf.hot{fill:var(--accent)}
+.tr-nlab{font-size:11px;font-weight:700;fill:var(--g-ink)}
+.tr-p{font-size:10px;fill:var(--g-muted);font-weight:600}
+.tr-pf .tr-p{font-size:9px}
+.tr-pbar{stroke:var(--g-muted);stroke-width:1}   /* stacked branch probability (tree-graph plabel) */
+.tr-out{font-size:11.5px;fill:var(--g-ink);font-weight:700}
+.tr-prod{font-size:10px;fill:var(--g-muted);font-weight:500}
+
+/* triangle engine (.t2-*) — strong ink outline like the workbook,
+   accent only on the angle marks; all label text stays upright */
+.t2{width:100%;height:auto;display:block;font-family:var(--font-num)}
+.t2-edge{fill:rgba(255,255,255,.02);stroke:#eaf7fb;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.t2-seg{stroke:#d4eef5;stroke-width:2}
+.t2-seg.dash{stroke-dasharray:4 3;opacity:.85}
+.t2-tick{stroke:#eaf7fb;stroke-width:1.8}
+.t2-arc{stroke:var(--accent);stroke-width:1.8}
+.t2-right{stroke:var(--accent);stroke-width:1.6}
+.t2-dot{fill:var(--g-ink)}
+.t2-vert{font-size:13px;font-weight:700;fill:var(--g-ink)}
+.t2-slab{font-size:12px;font-weight:600;fill:var(--g-ink)}
+.t2-ang{font-size:11.5px;font-weight:700;fill:var(--accent)}
+.t2-title{font-size:10px;fill:var(--g-muted)}
+.t2-tappable .t2-vert,.t2-tappable .t2-slab,.t2-tappable .t2-ang{pointer-events:none}
+
+/* function-graph engine (.fg-*) — Cartesian plane, curves to scale,
+   dashed asymptotes/guides, shaded inequality bands. */
+.fg{width:100%;height:auto;display:block;font-family:var(--font-num)}
+.fg-grid{stroke:var(--g-grid);stroke-width:.5}
+.fg-axis{stroke:var(--g-axis);stroke-width:1.2}
+.fg-arrow{fill:var(--g-axis)}
+.fg-axlab{font-size:11px;font-style:italic;fill:var(--g-muted);paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+.fg-curve{stroke:var(--accent);stroke-width:2.4;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.fg-curve.dash{stroke-dasharray:5 4}
+.fg-asym{stroke:var(--g-muted);stroke-width:1.1;stroke-dasharray:5 4;opacity:.7}
+.fg-vline{stroke:var(--g-read);stroke-width:1.2;stroke-dasharray:4 3;opacity:.8}
+.fg-shade{fill:color-mix(in srgb,var(--accent) 15%,transparent)}
+.fg-drop{stroke:var(--g-read);stroke-width:1;stroke-dasharray:3 3;opacity:.8}
+.fg-dot{fill:var(--g-ink)}
+.fg-dot.open{fill:var(--bg);stroke:var(--g-ink);stroke-width:1.4}
+.fg-seg{stroke:var(--g-read);stroke-width:2.4}
+.fg-plab{font-size:10.5px;font-weight:700;fill:var(--g-ink);paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+/* curve names and the axis letters carry the same halo as .fg-plab /
+   .fg-alab (added 2026-08-22): O sits where four lines cross and a
+   dashed guide line is the one thing a haloed label may sit on. */
+.fg-flab{font-size:13px;font-weight:700;font-style:italic;fill:var(--accent);paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+/* asymptote caption ("x = −2") — muted, same weight as the dashed line it
+   names, with the .fg-plab halo so it stays readable over the grid. */
+.fg-alab{font-size:10.5px;font-style:italic;fill:var(--g-muted);paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+.fg-tappable .fg-plab,.fg-tappable .fg-flab,.fg-tappable .fg-alab{pointer-events:none}
+
+/* trig-graph engine (.tg-*) — degree-axis plane, sin/cos/tan to scale,
+   dashed asymptotes & midline, period/amplitude span arrows. */
+.tg{width:100%;height:auto;display:block;font-family:var(--font-num)}
+.tg-grid{stroke:var(--g-grid);stroke-width:.5}
+.tg-axis{stroke:var(--g-axis);stroke-width:1.2}
+.tg-arrow{fill:var(--g-axis)}
+.tg-arrow.tg-mar{fill:var(--g-read)}
+.tg-axlab{font-size:11px;font-style:italic;fill:var(--g-muted)}
+.tg-tick{stroke:var(--g-axis);stroke-width:1}
+.tg-tlab{font-size:9px;fill:var(--g-muted);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.tg-curve{stroke:var(--accent);stroke-width:2.4;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.tg-curve.dash{stroke-dasharray:5 4}
+.tg-asym{stroke:var(--g-muted);stroke-width:1.1;stroke-dasharray:5 4;opacity:.7}
+.tg-mid{stroke:var(--g-read);stroke-width:1;stroke-dasharray:6 4;opacity:.65}
+.tg-drop{stroke:var(--g-read);stroke-width:1;stroke-dasharray:3 3;opacity:.8}
+.tg-dot{fill:var(--g-ink)}
+.tg-dot.open{fill:var(--bg);stroke:var(--g-ink);stroke-width:1.4}
+.tg-measure{stroke:var(--g-read);stroke-width:1.6}
+.tg-mlab{font-size:11px;font-weight:700;fill:var(--g-read);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.tg-plab{font-size:10.5px;font-weight:700;fill:var(--g-ink);paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+.tg-flab{font-size:13px;font-weight:700;font-style:italic;fill:var(--accent)}
+.tg-tappable .tg-plab,.tg-tappable .tg-flab{pointer-events:none}
+/* shaded x-interval + captioned dashed boundary lines (2026-08-23, for
+   Exam Focus's Trig Graphs cards). New selectors only — nothing above
+   changes, so every live tg1-tg7 round renders exactly as before. Values
+   copied from the function-graph engine's .fg-shade / .fg-vline /
+   .fg-asym / .fg-alab so the two engines' figures read as one house. */
+.tg-shade{fill:color-mix(in srgb,var(--accent) 15%,transparent)}
+.tg-vline{stroke:var(--g-read);stroke-width:1.2;stroke-dasharray:4 3;opacity:.8}
+.tg-hline{stroke:var(--g-read);stroke-width:1.2;stroke-dasharray:4 3;opacity:.8}
+.tg-alab{font-size:10.5px;font-style:italic;fill:var(--g-muted);paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+
+/* analytical-geometry engine (.ag-*) — a uniform-scale Cartesian plane so a
+   right angle looks square and the angle-of-inclination arc matches the slope */
+.ag-grid{stroke:var(--g-grid);stroke-width:.5}
+.ag-axis{stroke:var(--g-axis);stroke-width:1.2}
+.ag-arrow{fill:var(--g-axis)}
+.ag-axlab{font-size:11px;font-style:italic;fill:var(--g-muted)}
+.ag-poly{stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round}
+.ag-seg{stroke:var(--accent);stroke-width:2.2;fill:none;stroke-linecap:round}
+.ag-seg.dash{stroke-dasharray:5 4}
+.ag-slab{font-size:11px;font-weight:700;fill:var(--g-ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+/* line letter (A / B / 1 / 2) for "which line?" multiple-choice — bold, with a halo */
+.ag-llab{font-size:15px;font-weight:800;fill:var(--accent);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.ag-tick{stroke:var(--g-ink);stroke-width:1.6}
+.ag-right{stroke:var(--g-read);stroke-width:1.4;fill:none}
+.ag-arc{stroke:var(--g-read);stroke-width:1.6;fill:none}
+.ag-ang{font-size:12px;font-weight:700;fill:var(--g-read);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.ag-dot{fill:var(--g-ink)}
+.ag-plab{font-size:10.5px;font-weight:700;fill:var(--g-ink);paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+.ag-tappable .ag-plab,.ag-tappable .ag-slab,.ag-tappable .ag-ang{pointer-events:none}
+
+/* inline stacked fraction (used in equations like a hyperbola) */
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .15em;line-height:1.06}
+.frac .fr-n{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor}
+.frac .fr-d{display:block;padding:0 .35em}
+
+/* Circle Geo tab card (CQ-BRIDGE-PLAN.md Part 2) — plain .card, no
+   per-chapter accent since this card isn't tied to a chapter. */
+.cg-card .ico{font-size:26px}
+.cg-card h2{margin-top:8px;color:var(--ink)}
+.cg-card p{color:var(--muted);font-size:13px;margin:4px 0 16px}
+.cg-open{text-decoration:none}
+
+/* Collect panel (CQ-BRIDGE-PLAN.md Part 3) — mounts into .cg-collect.
+   The reveal reuses .system-notice/.sys-value wholesale (see cq-collect.js);
+   this file only adds the panel's own spacing and its pop-in. */
+.cg-collect{margin-top:14px}
+.cq-collect-inner{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cq-collect-btn{width:100%}
+.cq-collect-reveal:empty{display:none}
+.cq-collect-notice{width:100%;box-sizing:border-box;text-align:center;animation:cq-collect-pop .35s ease-out}
+.cq-collect-notice.cq-collect-err{border-color:color-mix(in srgb,var(--bad) 40%,var(--brd-2));
+  box-shadow:0 0 16px -6px color-mix(in srgb,var(--bad) 40%,transparent)}
+.cq-collect-notice.cq-collect-err .sys-value{color:var(--bad);text-shadow:none}
+@keyframes cq-collect-pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+
+/* hub tabs (Term 3 / Revision) */
+.hub-tabs{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.hub-tab{flex:1 1 0;min-width:140px;display:flex;flex-direction:column;gap:2px;text-align:left;
+  padding:11px 15px;border-radius:var(--r-md);cursor:pointer;font-family:var(--font-display);
+  font-weight:600;font-size:15px;color:var(--muted);
+  background:rgba(58,160,255,.04);border:1px solid var(--brd);transition:.15s}
+.hub-tab .ht-sub{font-family:var(--font-body);font-weight:400;font-size:11px;color:var(--faint)}
+.hub-tab:hover{color:var(--ink);border-color:color-mix(in srgb,var(--chapter) 45%,var(--brd))}
+.hub-tab.active{color:var(--ink);background:color-mix(in srgb,var(--chapter) 16%,transparent);
+  border-color:color-mix(in srgb,var(--chapter) 55%,transparent)}
+
+/* solid engine (.sd-*) — isometric 3D solids, ink outline like the
+   workbook. Hidden edges dashed; open rims read as hollow, closed
+   lids as a tinted disc; dimension letters stay upright. */
+.sd{width:100%;height:auto;display:block;font-family:var(--font-num)}
+.sd-edge{stroke:#eaf7fb;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.sd-hidden{stroke:#9fb4bd;stroke-width:1.6;stroke-dasharray:5 4;opacity:.9}
+.sd-body{fill:var(--accent);stroke:none}
+.sd-lid{fill:color-mix(in srgb,var(--accent) 30%,transparent)}
+.sd-hollow{fill:rgba(2,8,14,.55)}
+.sd-nofill{fill:none}
+.sd-dimline{stroke:#9fb4bd;stroke-width:1.4;stroke-dasharray:4 3;opacity:.8}
+.sd-right{stroke:var(--accent);stroke-width:1.6}
+.sd-lab{font-size:13px;font-weight:700;fill:var(--g-ink)}
+.sd-tappable .sd-lab{pointer-events:none}
+
+/* ============================================================
+   IN-APP CALCULATOR (Casio fx-991ZA Plus II replica)
+   Kept as a dark physical device — untouched by the reskin, its
+   hardware colours never followed the app theme in any build.
+   ============================================================ */
+.calc-scrim{align-items:center;padding:16px}
+.calc-wrap{width:100%;max-width:344px;background:#2a2f3a;border:1px solid #11141b;border-radius:18px;padding:12px;box-shadow:0 26px 64px rgba(0,0,0,.6)}
+.calc-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px;color:#aeb6c6}
+.calc-name{font-family:var(--font-display);font-weight:600;font-size:11px;letter-spacing:.6px}
+.calc-close{background:none;border:0;color:#aeb6c6;font-size:18px;cursor:pointer;line-height:1}
+.calc{display:flex;flex-direction:column;gap:10px}
+.calc-lcd{background:#b8c6ae;border:2px solid #161a22;border-radius:6px;padding:8px 10px;min-height:100px;display:flex;flex-direction:column;color:#1c241a;font-family:var(--font-num)}
+.calc-ind{font-size:9px;letter-spacing:1.5px;color:#3a4434;min-height:12px}
+.calc-main{flex:1;display:flex;flex-direction:column;justify-content:center}
+.lcd-expr{font-size:13px;min-height:16px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;max-width:100%}
+.lcd-res{font-size:24px;text-align:right;font-weight:700;min-height:28px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;max-width:100%}
+.lcd-title{font-size:12px;font-weight:700;margin-bottom:3px}
+.lcd-menu{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12px}
+.lcd-ov{border-top:1px solid currentColor;display:inline-block;line-height:1.05}   /* mean: bar above the x */
+.lcd-note{font-size:11px;margin-top:8px}
+.lcd-more{text-align:right;font-size:11px;margin-top:2px}
+.lcd-tab{width:100%;border-collapse:collapse;font-size:12px}
+.lcd-tab th,.lcd-tab td{border:1px solid #6c7a64;padding:1px 5px;text-align:center;min-width:22px}
+.lcd-tab th{font-weight:700}
+.lcd-tab u{text-decoration:none;border-bottom:2px solid #1c241a;padding-bottom:1px}
+
+/* ---- COMP-mode maths engine LCD rendering (round 2): stacked fractions,
+   radicals, superscript powers/exponents, the entry cursor, and the empty
+   dotted-square template placeholder — all inline so they sit correctly
+   within the running text of the entry/result line. ---- */
+.calc-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 1px;line-height:1.15}
+.calc-frac-num,.calc-frac-den{display:block;padding:0 2px;font-size:.92em}
+.calc-frac-bar{display:block;width:100%;height:0;border-top:1.4px solid currentColor;margin:1px 0}
+.calc-rad{display:inline-flex;align-items:flex-start;vertical-align:middle;margin:0 1px}
+.calc-rad-deg{font-size:.55em;line-height:1;margin-right:-.3em;position:relative;top:-.3em}
+.calc-rad-sign{font-size:1em;line-height:1}
+.calc-rad-body{display:inline-block;border-top:1.4px solid currentColor;padding:0 2px 0 1px;margin-top:2px}
+.calc-pow-exp{font-size:.68em;line-height:1;vertical-align:super;padding:0 1px}
+.calc-slot{display:inline-block;width:.65em;height:.85em;border:1.3px dashed currentColor;border-radius:1px;opacity:.6;vertical-align:middle;margin:0 1px}
+.calc-cursor{display:inline-block;width:0;border-left:1.4px solid currentColor;height:1em;vertical-align:middle;margin:0 -.5px;animation:calc-blink 1s step-end infinite}
+@keyframes calc-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+
+.calc-pad{display:flex;flex-direction:column;gap:8px}
+
+/* function block — 6 cols × 5 rows (top row + 4 function rows), smaller
+   and lighter than the number block, like the real device */
+.calc-fngrid{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:minmax(27px,auto);gap:3px}
+.calc-fngrid .calc-key{min-height:27px;font-size:10px;padding:12px 1px 3px}
+.calc-fngrid .calc-key .ksh,.calc-fngrid .calc-key .kred{font-size:6px}
+
+/* round 4-way d-pad — between ALPHA and MODE, spanning rows 1–2 */
+.calc-dpad-ring{width:100%;height:100%;min-height:56px;border-radius:50%;background:#20242e;border:1px solid #11141b;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr}
+.calc-dpad-btn{background:none;border:0;color:#c7cedb;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;transition:color .1s}
+.calc-dpad-btn:hover{color:#fff}
+.calc-dpad-btn:active{color:#fff;transform:scale(.9)}
+.calc-dpad-btn.k-up{grid-column:2;grid-row:1}
+.calc-dpad-btn.k-down{grid-column:2;grid-row:3}
+.calc-dpad-btn.k-left{grid-column:1;grid-row:2}
+.calc-dpad-btn.k-right{grid-column:3;grid-row:2}
+
+/* number block — 5 wider cols × 4 rows, big grey keys like the real device */
+.calc-numgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.calc-numgrid .calc-key{min-height:41px;font-size:16px;font-weight:600;padding:16px 0 6px}
+.calc-numgrid .calc-key .ksh,.calc-numgrid .calc-key .kred{font-size:7px}
+
+.calc-key{position:relative;background:#3b4250;border:1px solid #20242e;border-radius:7px;color:#eef1f6;font-family:var(--font-num);font-weight:500;cursor:pointer;transition:transform .08s,background .1s}
+.calc-key:hover{background:#454d5d}
+.calc-key:active{transform:scale(.94)}
+.calc-key .kmain{display:block;line-height:1}
+.calc-key .ksh{position:absolute;top:2px;left:3px;color:#f0a93a;font-weight:700;letter-spacing:.1px;line-height:1}
+.calc-key .kred{position:absolute;top:2px;right:3px;color:#e2555c;font-weight:700;letter-spacing:.1px;line-height:1}
+.k-shift{background:#c79f38;color:#1a1407}.k-shift:hover{background:#d6ad42}
+.k-alpha{background:#9c3d3d;color:#fff}.k-alpha:hover{background:#ad4747}
+.k-fn{background:#2c3340}.k-op{background:#333a47}.k-num{background:#454c5a}
+.k-ac{background:#2f7a52;color:#fff}.k-ac:hover{background:#37905f}
+.k-del{background:#2f7a52;color:#fff}.k-del:hover{background:#37905f}
+.k-eq{background:#2f6f57;color:#fff}.k-eq:hover{background:#357a60}
+/* dead (round-2) keys: render + depress exactly like a real key
+   (:active is pure CSS, no handler needed) — no toast, no styling tell */
+
+/* "open calculator" button */
+.calc-btn{background:var(--panel);border:1px solid var(--brd-2);color:var(--ink);font-size:18px;width:42px;height:42px;border-radius:var(--r-lg);cursor:pointer;display:grid;place-items:center;transition:.15s}
+.calc-btn:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+
+/* floating twin of .calc-btn, pinned top-right once the header one
+   scrolls out of view (her 2026-08-27 ask — see js/play.js's
+   IntersectionObserver). Solid panel background so it stays readable
+   sitting over a diagram; safe-area-aware for notched phones. Same
+   z tier as .fb-fab (above the tour at 70, below .toast-host at 80)
+   — top-right keeps it clear of that bottom-right FAB by position,
+   not by stacking order. */
+.calc-btn-float{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:75;
+  width:38px;height:38px;font-size:16px;border-radius:var(--r-lg);cursor:pointer;
+  display:grid;place-items:center;transition:.15s;
+  background:var(--panel-solid);color:var(--ink);border:1px solid var(--brd-2);
+  box-shadow:0 8px 24px -8px rgba(0,0,0,.6)}
+.calc-btn-float:hover{border-color:var(--accent)}
+.calc-btn-float[hidden]{display:none}
+
+/* ============================================================
+   NUMBER PATTERNS — the difference pyramid
+   ============================================================ */
+.sg.np{max-width:520px}
+.sg.np .np-link{stroke:var(--brd-2);stroke-width:1.4;opacity:.7}
+.sg.np .np-cell rect{stroke-width:1.4}
+.sg.np .np-cell text{font-family:var(--font-num);font-size:14px;fill:var(--ink)}
+.sg.np .np-term rect{fill:color-mix(in srgb,var(--accent) 22%,var(--panel));stroke:var(--accent)}
+.sg.np .np-term text{font-weight:700}
+.sg.np .np-d1 rect{fill:color-mix(in srgb,var(--accent) 9%,transparent);stroke:var(--brd-2)}
+.sg.np .np-d1 text{font-size:12px;fill:var(--muted)}
+.sg.np .np-d2 rect{fill:color-mix(in srgb,var(--accent) 32%,var(--panel));stroke:var(--accent)}
+.sg.np .np-d2 text{font-size:12px;font-weight:700}
+.sg.np .np-blank rect{fill:transparent;stroke:var(--accent);stroke-dasharray:4 3}
+.sg.np .np-blank text{font-weight:700;font-style:italic;fill:var(--accent)}
+/* a difference cell deliberately left blank ("?") so the diagram never reveals the answer */
+.sg.np .np-dblank rect{fill:transparent;stroke:var(--brd-2);stroke-dasharray:4 3}
+.sg.np .np-dblank text{font-weight:700;fill:var(--muted)}
+
+/* ============================================================
+   BLIP — HUD, hub tile, Blip (shop/equip) screen, gallery, toasts.
+   Gold and XP/level are deliberately separate chips: gold is spent,
+   the level bar never moves backward and never gets spent down.
+   ============================================================ */
+
+/* ---------- top HUD (gold + level + mini xp bar) ---------- */
+.hud{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--brd);border-radius:999px;padding:6px 12px 6px 14px;cursor:pointer;font-family:var(--font-num);transition:.15s}
+.hud:hover{border-color:var(--accent)}
+.hud-level{font-size:12.5px;font-weight:700;color:var(--ink)}
+.hud-bar{width:44px;height:6px;border-radius:99px;background:rgba(58,160,255,.14);overflow:hidden;display:inline-block}
+.hud-bar i{display:block;height:100%;background:var(--accent);border-radius:99px;box-shadow:0 0 6px color-mix(in srgb,var(--accent) 65%,transparent)}
+.goldchip{font-size:13px;color:var(--ink)}
+.goldchip b{color:var(--warn)}
+
+/* ---------- hub Blip button (room build S1, 2026-08-08) ----------
+   Replaces the old rectangular "tap to visit Blip" card entirely — a
+   small pulsing circular button sitting beside the "Hi, <name>" heading. */
+.hub-head-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hub-blip-btn{position:relative;flex:none;width:52px;height:52px;border-radius:50%;padding:5px;
+  background:var(--panel);border:1px solid var(--brd);cursor:pointer;display:grid;place-items:center;
+  box-shadow:0 0 0 1px rgba(58,160,255,.03),0 0 16px -4px color-mix(in srgb,var(--accent) 60%,transparent);
+  animation:hub-blip-pulse 2.4s ease-in-out infinite;transition:border-color .15s}
+.hub-blip-btn:hover{border-color:var(--accent)}
+.hub-blip-btn .hbb-stage{width:100%;height:100%;position:relative}
+@keyframes hub-blip-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.hub-blip-btn{animation:none}}
+
+/* ---------- Blip screen (his room, room build S1 2026-08-08) ---------- */
+.blip-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:6px 0 18px}
+
+/* ---------- glow pedestal ----------
+   Blip floats over concentric rings of light on the floor, per the
+   "Customize your Blip" mockup. Pure CSS, sized in % so the same
+   markup (a bare <div class="blip-pedestal"><i></i></div>) reads as a
+   full pedestal under the hero stage and a smaller ground-glow under
+   the hub tile portrait. It's inserted into the stage host BEFORE
+   mountBlip() appends the companion's own element — the companion
+   element gets an implicit stacking context from its `transform`
+   (growth scale / blip-bop), so it paints above this in DOM order
+   without needing z-index tricks here. Opacity-only shimmer — never
+   touches transform, so it can never fight blip-bop. */
+.blip-pedestal{position:absolute;left:50%;bottom:0;width:94%;height:32%;transform:translateX(-50%);pointer-events:none;z-index:0}
+.blip-pedestal::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 40%,transparent) 0%,transparent 72%);
+  animation:pedestal-glow 3.6s ease-in-out infinite}
+.blip-pedestal::after{content:"";position:absolute;left:50%;bottom:10%;width:80%;height:48%;transform:translateX(-50%);
+  border-radius:50%;border:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  box-shadow:0 0 14px -3px color-mix(in srgb,var(--accent) 60%,transparent),inset 0 0 10px -3px color-mix(in srgb,var(--accent) 40%,transparent);
+  animation:pedestal-ring 3.6s ease-in-out infinite .25s}
+.blip-pedestal i{position:absolute;left:50%;bottom:20%;width:56%;height:32%;transform:translateX(-50%);
+  border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);display:block;font-style:normal}
+@keyframes pedestal-glow{0%,100%{opacity:.5}50%{opacity:.9}}
+@keyframes pedestal-ring{0%,100%{opacity:.45;transform:translateX(-50%) scale(1)}50%{opacity:.8;transform:translateX(-50%) scale(1.045)}}
+@media (prefers-reduced-motion:reduce){.blip-pedestal::before,.blip-pedestal::after{animation:none;opacity:.7}}
+/* at hub-button size (52px) a hairline ring all but disappears — bump
+   its weight/contrast so the "smaller pedestal" reads at a glance
+   without changing its geometry */
+.hub-blip-btn .hbb-stage .blip-pedestal::after{border-width:2px;box-shadow:0 0 9px -1px color-mix(in srgb,var(--accent) 75%,transparent)}
+.hub-blip-btn .hbb-stage .blip-pedestal::before{opacity:.68}
+/* still used by the second-Blip hatch modal's name input */
+.blip-name-input{flex:1;font-family:var(--font-body);font-size:15px;color:var(--ink);background:var(--panel-solid);border:1px solid var(--brd-2);border-radius:var(--r-md);padding:10px 13px;outline:none}
+.blip-name-input:focus{border-color:var(--accent)}
+.colour-hint{font-size:13px;color:var(--warn);margin-bottom:12px}
+.swatch-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.swatch-btn{width:100%;aspect-ratio:1;border-radius:50%;border:3px solid var(--brd);cursor:pointer;transition:.15s;position:relative}
+.swatch-btn:hover{border-color:var(--accent)}
+.swatch-btn.active{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel) inset,0 0 10px color-mix(in srgb,var(--accent) 60%,transparent)}
+.swatch-btn.locked{opacity:.35;cursor:not-allowed}
+.swatch-btn.locked:hover{border-color:var(--brd)}
+.swatch-btn.locked::after{content:"🔒";position:absolute;inset:0;display:grid;place-items:center;font-size:13px}
+
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+.shop-item{border-radius:var(--r-md);padding:12px;text-align:center;background:var(--panel);border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px}
+.shop-item.equipped{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.shop-item .si-stage{width:66px;margin:0 auto}
+.shop-item .si-name{font-family:var(--font-display);font-weight:600;font-size:13px;color:var(--ink)}
+.shop-item .si-meta{font-size:11px;color:var(--muted)}
+.shop-item .btn{width:100%;margin-top:2px}
+
+/* ---------- gallery ---------- */
+.gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px}
+.gallery-card{text-align:center;border-radius:var(--r-md);padding:8px 4px}
+.gallery-card.me{background:color-mix(in srgb,var(--accent) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--panel))}
+.gallery-card .gc-stage{width:100%;max-width:78px;margin:0 auto}
+.gallery-card .gc-name{font-family:var(--font-display);font-weight:600;font-size:11.5px;color:var(--ink);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery-card .gc-level{font-family:var(--font-num);font-size:10px;color:var(--muted)}
+
+/* ---------- results: reward line + level-up moment (violet — rare) ---------- */
+.result-reward{font-family:var(--font-num);font-size:15px;color:var(--ink);margin:2px 0 10px}
+
+/* system-notice family (screens.js results markup): an SL "system window"
+   readout — faint uppercase label, glowing value line, quiet sub-line.
+   Reward notices glow accent blue; a level-up inside .result-levelup (or
+   marked .rare) takes the violet accent2 treatment. */
+.system-notice{margin:10px auto;padding:10px 16px;max-width:340px;border-radius:var(--r-md);
+  background:var(--panel);border:1px solid var(--brd-2);
+  box-shadow:0 0 16px -6px color-mix(in srgb,var(--accent) 40%,transparent);backdrop-filter:blur(6px)}
+.sys-label{font-family:var(--font-display);font-weight:600;font-size:10px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--faint);margin-bottom:2px}
+.sys-value{font-family:var(--font-num);font-weight:700;font-size:16px;color:var(--ink);
+  text-shadow:0 0 12px color-mix(in srgb,var(--accent) 45%,transparent)}
+.sys-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+.result-levelup .sys-value,.system-notice.rare .sys-value{
+  color:color-mix(in srgb,var(--accent2) 70%,#fff 30%);
+  text-shadow:0 0 14px color-mix(in srgb,var(--accent2) 55%,transparent)}
+.result-levelup.system-notice,.system-notice.rare{border-color:color-mix(in srgb,var(--accent2) 40%,transparent);
+  box-shadow:0 0 18px -6px color-mix(in srgb,var(--accent2) 45%,transparent)}
+.result-levelup{margin:12px 0 0;padding:10px 14px;border-radius:var(--r-md);
+  background:color-mix(in srgb,var(--accent2) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent2) 40%,transparent);
+  font-family:var(--font-display);font-weight:600;font-size:13.5px;color:color-mix(in srgb,var(--accent2) 75%,#fff 25%);
+  box-shadow:0 0 18px -6px color-mix(in srgb,var(--accent2) 45%,transparent)}
+.result-unlock-btn{margin-top:14px}
+
+/* first-round colour-unlock modal */
+.unlock-modal{border-color:color-mix(in srgb,var(--accent2) 45%,var(--brd-2));box-shadow:0 -20px 60px -20px #000,0 0 24px -6px color-mix(in srgb,var(--accent2) 35%,transparent)}
+.unlock-modal .unlock-stage{width:150px;margin:0 auto 16px}
+.unlock-modal .swatch-grid{margin-bottom:18px}
+
+/* ============================================================
+   PHASE 2 — feeding, growth, sickness, pharmacy, second Blip
+   Restyled as SL system windows: the shop reads as a "SHOP"
+   window, care hearts as a status readout, sick banner as an
+   alert line. Violet marks the rare second-Blip hatch event.
+   ============================================================ */
+
+/* Growth/health sizing itself is owned by companion/renderer.js's
+   renderBlip() (applies `transform:scale()` to the element it's
+   given) — nothing to declare here for that.
+
+   mood chip (Blip screen hero) — a small system status readout */
+.blip-mood{display:inline-block;margin:8px auto 2px;padding:5px 12px;border-radius:999px;
+  font-family:var(--font-num);font-weight:600;font-size:12.5px;letter-spacing:.3px;color:var(--warn);
+  background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent)}
+
+/* MOOD METER hearts (session B, 2026-08-21) — its own sibling row beside
+   the nickname, NOT the sickness chip above. A filled heart glows the
+   electric-blue --accent (her ask: "a blue heart reads right on Blip");
+   an empty one just sits quiet. CSS/emoji only, no new art. */
+.mood-hearts{display:flex;justify-content:center;gap:3px;margin:6px 0 0;font-size:15px;line-height:1}
+.mood-heart{opacity:.5}
+.mood-heart.filled{opacity:1;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 70%,transparent))}
+
+/* refusal / happy micro-animations, applied directly to .room-blip-stage
+   (playtest fix, 2026-08-21 — Megan: "whenever blip eats his cookie, he
+   teleports a few inches to the right and then teleports back"). ROOT
+   CAUSE (measured live, not guessed): .room-blip-stage centres itself with
+   transform:translateX(-50%) (see the rule below). `transform` is ONE CSS
+   property — an active animation on it replaces the base rule's value
+   entirely for its duration, it does not compose. These keyframes used to
+   write bare scale()/rotate() with no translateX component, so for the
+   animation's whole run the centring offset vanished and the stage
+   snapped to its un-centred position (left edge at 50%, instead of centre
+   at 50%) — a jump of exactly half the stage's own width, then a snap
+   back when the class was removed. Confirmed on this exact element: adding
+   .blip-happy moved its rect from x=141.75 to x=187.5, a 45.75px jump
+   (== half of its own 91.5px width) — then removing the class moved it
+   straight back. The OLD comment here claimed this was "applied to the
+   growth wrapper" and "safe to layer over blip-bop" — that wrapper doesn't
+   exist for this element; blip.js applies both classes straight to
+   roomStage (.room-blip-stage). Fix: every keyframe now carries
+   translateX(-50%) alongside its own scale/rotate, exactly like the
+   working .room-blip-stage.feed-target-over rule already does a few lines
+   down — so the centring rides along instead of being clobbered. */
+@keyframes blip-refuse-turn{0%,100%{transform:translateX(-50%) rotate(0deg)}25%{transform:translateX(-50%) rotate(-6deg)}50%{transform:translateX(-50%) rotate(0deg)}75%{transform:translateX(-50%) rotate(6deg)}}
+.blip-refuse{animation:blip-refuse-turn .6s ease-in-out}
+@keyframes blip-happy-pop{0%{transform:translateX(-50%) scale(1)}30%{transform:translateX(-50%) scale(1.08)}60%{transform:translateX(-50%) scale(.97)}100%{transform:translateX(-50%) scale(1)}}
+.blip-happy{animation:blip-happy-pop .7s ease-in-out}
+
+/* two-blip slot switcher (Blip screen) */
+.blip-slot-tabs{display:flex;gap:8px;margin-bottom:14px}
+.blip-slot-tab{flex:1;padding:9px 12px;border-radius:var(--r-md);font-family:var(--font-display);font-weight:600;font-size:13.5px;
+  color:var(--muted);background:var(--panel);border:1px solid var(--brd);cursor:pointer;transition:.15s}
+.blip-slot-tab:hover{color:var(--ink)}
+.blip-slot-tab.active{color:var(--ink);background:color-mix(in srgb,var(--accent) 16%,var(--panel));border-color:color-mix(in srgb,var(--accent) 45%,var(--panel))}
+
+/* closet/shop slot filter (store expansion 2026-07-28). Seven chips do not
+   fit a phone row, so this one scrolls sideways rather than wrapping into
+   a second line that pushes the grids down the screen. */
+.slot-tabs{display:flex;gap:7px;margin:0 0 12px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}
+.slot-tabs::-webkit-scrollbar{display:none}
+.slot-tab{flex:0 0 auto;padding:7px 14px;border-radius:999px;font-family:var(--font-display);font-weight:600;font-size:12.5px;
+  color:var(--muted);background:var(--panel);border:1px solid var(--brd);cursor:pointer;transition:.15s;white-space:nowrap}
+.slot-tab:hover{color:var(--ink)}
+.slot-tab.active{color:var(--ink);background:color-mix(in srgb,var(--accent) 18%,var(--panel));border-color:color-mix(in srgb,var(--accent) 48%,var(--panel))}
+
+/* rarity treatment on a shop/closet card — violet for rare (accent2 is
+   reserved for exactly this kind of moment), a quiet green for free. */
+.shop-item{position:relative}
+.shop-item.rarity-rare{border-color:color-mix(in srgb,var(--accent2) 42%,var(--brd));
+  background:color-mix(in srgb,var(--accent2) 9%,var(--panel))}
+.si-tag{position:absolute;top:8px;right:8px;font-family:var(--font-display);font-weight:700;font-size:9.5px;letter-spacing:.06em;
+  padding:3px 7px;border-radius:999px;line-height:1}
+.si-tag.rare{color:#eae2ff;background:color-mix(in srgb,var(--accent2) 55%,transparent)}
+.si-tag.free{color:var(--ink);background:color-mix(in srgb,var(--good) 32%,transparent)}
+
+/* mystery collections — room build S3 (2026-08-08). A locked collection is
+   one card spanning the shop grid's full width (not a 2-up tile like a
+   normal item), so it reads as "the whole group" rather than "one item". */
+.collection-label{margin:14px 0 8px;font-family:var(--font-display);font-size:13px;color:var(--muted)}
+.collection-group{grid-template-columns:1fr}
+.shop-item.collection-locked{align-items:center;padding:18px 12px}
+.shop-item.collection-locked .si-stage{width:64px;opacity:.9}
+.shop-item.collection-locked .si-stage.silhouette{filter:grayscale(1) brightness(.5)}
+.shop-item.collection-locked .si-question{font-family:var(--font-display);font-weight:700;font-size:26px;color:var(--muted)}
+.shop-item.collection-locked .si-meta{font-weight:600;color:var(--ink)}
+
+/* second-Blip unlock — the 🥚 beside the nickname (her ruling, 2026-08-12).
+   It replaced a full-width `.second-blip-card` block under the room: a
+   heading, a line of copy and a button, which made a quiet optional thing
+   look like the most important item on the screen and shoved the room up
+   the page whenever it appeared. Now it sits in .room-name-wrap, which is
+   an inline-flex row, so it rides beside the name at any name length.
+
+   ⚠️ IT IS ABSOLUTELY POSITIONED, so it takes NO part in layout. The name
+   must not move when the egg appears — or when it disappears for good the
+   moment a second Blip is hatched — and .room-titlewrap already carries
+   padding-right:96px to clear the cookie and the tray, which is what
+   optically centres the name in the space that is left. The first attempt
+   used a negative margin to give the egg zero net width in the flex row;
+   that held the name still but pulled the egg 35px ON TOP of it (measured,
+   not guessed — gap was -34.8px). Out of flow entirely is the honest fix:
+   `right:100%` parks it just left of the name at any name length.
+
+   The bob keyframes carry the -50% translate themselves, because an
+   animation on `transform` overwrites the centring transform outright. */
+.hatch-egg{position:absolute;right:100%;top:50%;margin-right:7px;
+  background:none;border:0;padding:0;font-size:22px;line-height:1;cursor:pointer;
+  filter:drop-shadow(0 0 8px color-mix(in srgb,var(--accent2) 55%,transparent));
+  transform:translateY(-50%);
+  animation:hatch-bob 2.4s ease-in-out infinite}
+.hatch-egg:hover,.hatch-egg:focus-visible{filter:drop-shadow(0 0 12px color-mix(in srgb,var(--accent2) 85%,transparent))}
+@keyframes hatch-bob{
+  0%,100%{transform:translateY(-50%) rotate(-5deg)}
+  50%{transform:translateY(calc(-50% - 3px)) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.hatch-egg{animation:none}}
+
+/* grocery / pharmacy — an SL "SHOP" system window */
+.pharmacy-card{margin:10px 0}
+.pharmacy-card h3{margin-bottom:4px}
+.care-hearts{font-size:15px;margin:8px 0 12px;display:flex;align-items:center;gap:6px}
+.pharmacy-grid{display:flex;flex-direction:column;gap:10px}
+.pharmacy-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:var(--r-md);
+  background:color-mix(in srgb,var(--good) 7%,transparent);border:1px solid var(--brd)}
+.pharmacy-item .ph-name{font-family:var(--font-display);font-weight:600;font-size:14px}
+.pharmacy-item .ph-price{font-family:var(--font-num);font-size:12.5px;color:var(--muted)}
+
+/* daily cookie button — sits inside .room-tray, top-right of the room
+   header (room build S1, 2026-08-08; positioning moved to .room-tray in
+   S4b). The hub no longer shows a cookie badge (feeding lives on the room
+   screen now). Kept the same class name/animation since this IS the old
+   hub cookie badge, just relocated. */
+.cookie-badge{background:var(--accent);border:none;border-radius:999px;flex:0 0 auto;
+  width:36px;height:36px;font-size:17px;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 0 14px -3px color-mix(in srgb,var(--accent) 70%,transparent);animation:cookie-pulse 1.8s ease-in-out infinite}
+@keyframes cookie-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.cookie-badge:disabled{opacity:.5;animation:none;cursor:default}
+.cookie-badge.done{background:var(--panel);border:1px solid var(--brd)}
+
+/* today's tray (room build S4b, 2026-08-08 revision) — cookie + whatever
+   groceries were bought today, top-right of the room header, replacing
+   the old fridge. */
+.room-tray{position:absolute;top:8px;right:10px;display:flex;align-items:center;gap:6px;z-index:2}
+.tray-strip{display:flex;gap:4px;overflow-x:auto;max-width:150px}
+.tray-strip.is-locked{opacity:.45}
+
+/* ============================================================
+   BLIP'S ROOM (room build S1, 2026-08-08; S4b dropped the fridge) —
+   bed/closet/desk around Blip's pedestal, an inline-edit nickname
+   header, and a bottom dock that opens sheets over the lower room.
+   ============================================================ */
+.room-card{position:relative;padding:18px 18px 14px}
+.room-titlewrap{text-align:center;padding-right:96px}   /* clears the cookie + tray (S4b) */
+.room-name-wrap{display:inline-flex;justify-content:center;min-height:38px}
+/* Holds the 🥚 and the name side by side. It exists because mountNameEditor
+   clears .room-name-wrap on every render, so nothing else may live in there. */
+.room-name-row{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.room-name-btn{background:none;border:0;cursor:pointer;font-family:var(--font-display);font-weight:700;font-size:22px;
+  color:var(--ink);padding:2px 4px;display:inline-flex;align-items:center;gap:6px}
+.room-name-btn .rn-edit-ic{font-size:13px;opacity:.55}
+.room-name-btn:hover .rn-edit-ic{opacity:.9}
+.room-name-input{font-family:var(--font-display);font-weight:700;font-size:20px;color:var(--ink);text-align:center;
+  background:var(--panel-solid);border:1px solid var(--accent);border-radius:var(--r-md);padding:6px 12px;outline:none;
+  width:100%;max-width:220px}
+.room-subtitle{margin-top:2px}
+
+/* ---- the room, room build S5v2 (2026-08-08) ----
+   The box IS Megan's isometric shell drawing. aspect-ratio is the picture's
+   own 768/762 and the background is stretched to exactly 100% 100%, so every
+   placement fraction in js/companion/furniture.js lands on the surface it was
+   measured against — if this ratio and the art ever disagree, every piece of
+   furniture drifts at once. No padding, no border, no gradient: the drawing
+   has its own walls and its own edge.
+
+   Room decor (2026-08-12): the plain shell stays the CSS default so a room
+   with no wallpaper equipped needs no JS to look right, but an equipped
+   wallpaper overrides background-image INLINE (roomShellSrc + js/blip.js).
+   All five shells are the same 768x762 drawing with different walls — Tripo
+   held the geometry to 99.7% silhouette overlap with the floor lines
+   aligned — so the aspect-ratio above stays correct for every one of them
+   and no placement fraction moves when the paper changes. */
+.room{position:relative;width:100%;aspect-ratio:768/762;margin:14px 0 10px;overflow:hidden;
+  background:url("../assets/companion/room-shell.png") center/100% 100% no-repeat}
+
+/* One equipped piece, laid on the shell. Sized as a % of the room's WIDTH;
+   the height follows the picture's own aspect, and the anchor is applied as
+   a translate of the element's own size (set inline by furnitureLayer), so
+   nothing here needs to know how tall a canopy bed is. */
+.room-furn{position:absolute;cursor:pointer;transition:filter .15s ease}
+.room-furn .furn-art{width:100%}
+.room-furn .furn-art img{width:100%;height:auto;display:block;user-select:none;-webkit-user-drag:none}
+.room-furn:hover,.room-furn:focus-visible{filter:brightness(1.12);outline:none}
+.room-furn:focus-visible .furn-art{filter:drop-shadow(0 0 3px var(--accent))}
+/* the wiggle is on the INNER art so it never fights the layer's own
+   anchor transform (which is what positions the piece at all) */
+@keyframes rf-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.room-furn.rf-wiggle .furn-art{animation:rf-wiggle .5s ease-in-out}
+
+/* Homework badge (room build §1) — a child of the desk's OWN .room-furn
+   box, positioned by furnitureLayer's homeworkBadgeLayer() in
+   js/companion/furniture.js. pointer-events:none so it never steals the
+   tap from the desk it's sitting on. */
+.room-furn-badge{position:absolute;pointer-events:none}
+.room-furn-badge img{width:100%;height:auto;display:block}
+
+/* Blip stands centre-front on the floor diamond (its centre is y≈0.72, its
+   front vertex y=1.0), so his baseline sits at 0.88 — in front of the desk
+   and bed, which is why he is mounted after them. */
+.room .room-blip-stage{position:absolute;left:50%;bottom:12%;width:30%;max-width:150px;transform:translateX(-50%)}
+
+/* floating "+1"/"+2" mood gain on a successful feed (session B,
+   2026-08-21) — its OWN child of .room-blip-stage with its OWN transform,
+   deliberately never a class added to .room-blip-stage itself: that
+   element centres with transform:translateX(-50%), and a keyframe there
+   that drops the translateX teleports it half its own width (see the
+   .blip-refuse/.blip-happy comment above for the exact bug this avoids
+   repeating). Self-removed by JS well before it could pile up. */
+.mood-float{position:absolute;left:50%;top:6%;transform:translateX(-50%);pointer-events:none;
+  font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--accent);
+  text-shadow:0 0 8px color-mix(in srgb,var(--accent) 60%,transparent);
+  animation:mood-float-rise 1.05s ease-out forwards;white-space:nowrap;z-index:3}
+@keyframes mood-float-rise{
+  0%{opacity:0;transform:translateX(-50%) translateY(0) scale(.9)}
+  20%{opacity:1;transform:translateX(-50%) translateY(-6px) scale(1)}
+  100%{opacity:0;transform:translateX(-50%) translateY(-38px) scale(1)}}
+@media (prefers-reduced-motion:reduce){.mood-float{animation:none;opacity:0}}
+
+/* craving thought-bubble (session B, 2026-08-21) — top-right of the stage,
+   near Blip, showing the day's craved food's existing art. Tap opens the
+   Food sheet. Small enough to never collide with the cookie/tray up in
+   .room-tray (top:8px there; this sits lower, against the stage itself). */
+.craving-bubble{position:absolute;right:2%;top:4%;width:34px;height:34px;padding:3px;
+  background:var(--panel);border:1px solid var(--brd-2);border-radius:999px;cursor:pointer;
+  box-shadow:0 0 10px -2px color-mix(in srgb,var(--accent) 55%,transparent);
+  animation:craving-bob 2.6s ease-in-out infinite;z-index:2}
+.craving-bubble .food-art{width:100%;height:100%}
+.craving-bubble:hover,.craving-bubble:focus-visible{border-color:var(--accent)}
+@keyframes craving-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.craving-bubble{animation:none}}
+
+/* ---- the STYLE stage (her ruling 6: "don't throw that away") ----
+   The flat dark stage the app had before the room build, kept alive as the
+   dress-him-up view: same box, no shell, Blip much bigger. Everything else
+   on the screen — header, cookie, tray, dock, every sheet — is the same
+   markup either way. */
+.room.stage-plain{aspect-ratio:1/1.05;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 7%,var(--panel)) 0%,var(--panel) 100%);
+  border:1px solid var(--brd);border-radius:var(--r-xl);overflow:hidden;padding:14px}
+.room.stage-plain .room-blip-stage{bottom:14%;width:58%;max-width:230px}
+
+/* the one control that swaps the two stages */
+.stage-toggle{display:block;margin:0 auto 14px;padding:7px 16px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--brd);color:var(--muted);cursor:pointer;
+  font-family:var(--font-display);font-weight:600;font-size:12px;letter-spacing:.02em;transition:.15s}
+.stage-toggle:hover{border-color:var(--accent);color:var(--ink)}
+.stage-toggle .st-ic{font-size:14px}
+
+/* bottom dock — colours / shop / food / pharmacy / furniture */
+.room-dock{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:4px 0 18px}
+.dock-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:var(--r-lg);
+  background:var(--panel);border:1px solid var(--brd);cursor:pointer;transition:.15s}
+.dock-btn:hover{border-color:var(--accent);color:var(--ink)}
+.dock-btn .db-icon{font-size:22px}
+.dock-btn .db-label{font-family:var(--font-display);font-weight:600;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
+
+/* room bottom sheets — reuse .modal-scrim/.modal (the app's one existing
+   bottom-sheet convention) with a lighter backdrop so the room stays
+   visible behind, per the design brief. */
+.room-sheet-scrim{background:rgba(3,6,14,.4);backdrop-filter:none}
+/* Phone-walk polish (2026-08-09, her ruling): a long sheet (12+ groceries,
+   a big collection) used to scroll the Next/Done footer away with the
+   content, leaving no visible way out without buying. .modal's own
+   overflow-y:auto (the base rule every sheet/modal shares) is overridden
+   here to hidden, and the scrolling moves down onto .room-sheet-body only —
+   the footer becomes a fixed flex item that never scrolls, on every sheet,
+   however long its list. min-height:0 is required on the flex child or it
+   won't shrink below its content and the scroll never actually kicks in
+   (a real flexbox gotcha, not a style preference). */
+.room-sheet{max-height:66vh;overflow:hidden;display:flex;flex-direction:column}
+.room-sheet-body{overflow-y:auto;flex:1 1 auto;min-height:0}
+.room-sheet-foot{display:flex;gap:10px;margin-top:16px;flex:0 0 auto}
+.room-sheet-foot .btn{flex:1}
+
+/* Inventory sheet — the trinket shelf. Empty it is a dashed outline with a
+   line of copy; with junk on it, a real (scrollable) shelf with a lip under
+   the tiles. Trinkets are display-only: no buttons, nothing to equip. */
+.trinket-shelf{border:1px dashed var(--brd-2);border-radius:var(--r-md);padding:16px;text-align:center;
+  font-size:12.5px;color:var(--muted)}
+.trinket-shelf.has-items{display:flex;gap:10px;overflow-x:auto;padding:12px 12px 10px;text-align:left;
+  border-style:solid;border-color:var(--brd);background:rgba(255,255,255,.03);
+  box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--accent) 22%,transparent)}
+.trinket-item{flex:0 0 auto;width:66px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.trinket-item .tk-art{width:52px;height:52px;display:grid;place-items:center}
+.trinket-item .tk-art svg,.trinket-item .tk-art img{width:100%;height:100%;display:block}
+.trinket-item .tk-name{font-size:10px;line-height:1.15;color:var(--muted);text-align:center}
+
+/* ============================================================
+   FOOD SHEET + DRAG-TO-FEED — room build S4 (2026-08-08), S4b revision
+   The grocery store reuses .shop-grid / .shop-item / .collection-locked so
+   a locked food tier looks exactly like a locked cosmetic collection.
+   .stash-food is now only used inside .room-tray/.tray-strip (top-right,
+   see above) — the fridge it used to sit in is gone.
+   ============================================================ */
+.stash-food{flex:0 0 auto;width:34px;display:flex;flex-direction:column;align-items:center;gap:1px;
+  padding:2px;border-radius:var(--r-md);cursor:grab;touch-action:none;   /* pointer drag owns the gesture */
+  border:1px solid transparent;transition:border-color .12s ease,transform .12s ease}
+.stash-food:hover,.stash-food:focus-visible{border-color:var(--accent);transform:translateY(-2px);outline:none}
+.stash-food:active{cursor:grabbing}
+.tray-strip.is-locked .stash-food{cursor:default}
+.stash-food .food-art{width:26px;height:26px}
+.stash-food .sf-name{display:none}   /* no room for a label at this size — the count is enough */
+.stash-food .sf-count{font-family:var(--font-num);font-size:9px;color:var(--ink)}
+
+.food-art{display:grid;place-items:center}
+.food-art img{width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
+.food-item .si-stage.food-stage{width:100%;aspect-ratio:1/1;max-height:76px}
+.food-item .si-meta{font-size:11px}
+
+/* Phone-walk polish (2026-08-09, her ruling): groceries are 5-💎 snacks, not
+   hero art — a card at the old 160px width read as filling half the phone.
+   Same complaint eyeballed true for the cosmetic shop. Both grids go small-
+   tile/several-per-row; FURNITURE (a bed genuinely needs the room) and the
+   Inventory closet's per-item art keep their existing size — only these two
+   classes are affected, added at the grid element in js/blip.js. Cascades
+   onto locked "?" collection cards too (same .shop-item markup), so a locked
+   tier's card shrinks to match its unlocked siblings. */
+.cosmetic-grid,.food-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.cosmetic-grid .shop-item,.food-grid .shop-item{padding:8px;gap:4px}
+.cosmetic-grid .shop-item .si-stage{width:46px}
+.food-grid .food-item .si-stage.food-stage{max-height:42px}
+.cosmetic-grid .si-name,.food-grid .si-name{font-size:11px;line-height:1.2}
+.cosmetic-grid .si-meta,.food-grid .si-meta{font-size:9.5px}
+.cosmetic-grid .si-question,.food-grid .si-question{font-size:19px}
+.cosmetic-grid .shop-item .btn.small,.food-grid .shop-item .btn.small{padding:6px 5px;font-size:10.5px}
+.cosmetic-grid .si-tag,.food-grid .si-tag{font-size:8px;padding:2px 5px;top:5px;right:5px}
+
+/* the piece of food that follows the finger. Fixed + pointer-events:none so
+   it never becomes its own drop target or blocks the one underneath. */
+.feed-ghost{position:fixed;left:0;top:0;z-index:90;width:78px;height:78px;pointer-events:none;
+  display:grid;place-items:center;filter:drop-shadow(0 10px 16px rgba(0,0,0,.55))}
+.feed-ghost .fg-inner{width:100%;height:100%;display:grid;place-items:center;transition:transform .12s ease}
+.feed-ghost .food-art{width:100%;height:100%}
+.feed-ghost .fg-emoji{font-size:52px;line-height:1}
+.feed-ghost.over .fg-inner{transform:scale(1.2)}
+/* the fly-home when it was dropped away from him. A CSS transition, torn
+   down by setTimeout — `transitionend` depends on the compositor, and this
+   project's preview pane does not paint (same reason rAF is banned). */
+.feed-ghost.flying-home{transition:transform .32s cubic-bezier(.4,0,.2,1),opacity .32s ease}
+@media (prefers-reduced-motion:reduce){
+  .feed-ghost.flying-home{transition:none}
+  .feed-ghost .fg-inner{transition:none}
+}
+
+/* the cookie is draggable too (S4), so the browser must not treat a
+   press-and-move on it as a page scroll — same reason .stash-food does it. */
+.cookie-badge{touch-action:none}
+
+/* Blip lights up when the food is near enough to land. The base transform
+   is translateX(-50%) (see .room-blip-stage) so it must be repeated here. */
+.room-blip-stage{transition:transform .15s ease}
+.room-blip-stage.feed-target-over{transform:translateX(-50%) scale(1.06)}
+.room-blip-stage.feed-target-over::before{content:"";position:absolute;inset:-16px -10px;
+  border:2px dashed var(--accent);border-radius:50%;opacity:.75;pointer-events:none}
+
+/* While a food is in the air the open sheet slides down out of the way —
+   it covers the lower two thirds of the screen, and you cannot aim at a
+   Blip you cannot see. Restored the moment the drag ends. */
+body.feeding-drag .room-sheet-scrim{background:transparent}
+/* calc, NOT a percentage: the sheet's height changes with its contents (a
+   full fridge is much taller than an empty one), and a percentage that
+   cleared Blip with 2 groceries in stock stopped clearing him with 12.
+   This always leaves exactly the same 52px lip showing at the bottom. */
+body.feeding-drag .room-sheet{transform:translateY(calc(100% - 52px));opacity:.22;pointer-events:none}
+.room-sheet{transition:transform .18s ease,opacity .18s ease}
+
+/* Pharmacy sheet (S4b: moved here from the Food panel) — soup/medicine stock */
+.stash-grid{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.stash-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:var(--r-md);
+  background:color-mix(in srgb,var(--good) 7%,transparent);border:1px solid var(--brd);font-size:14px}
+.stash-item .si-icon{font-size:17px}
+.stash-item .si-label{flex:1;font-family:var(--font-display);font-weight:600}
+.stash-item .si-count{font-family:var(--font-num);color:var(--muted)}
+.room-soon-note{margin-top:10px}
+
+/* Furniture sheet (room build S5v2) — reuses .shop-grid / .shop-item /
+   .collection-locked, so a locked furniture collection looks exactly like a
+   locked cosmetic collection or a locked food tier. Furniture pictures are
+   wide (a bed is wider than it is tall), so their card stage is a landscape
+   box rather than the square a food tile uses. */
+.furniture-item .si-stage.furn-stage{width:100%;aspect-ratio:4/3;max-height:92px;display:grid;place-items:center}
+.furniture-item .furn-art{width:100%;height:100%;display:grid;place-items:center}
+.furniture-item .furn-art img{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+.furniture-item .si-meta{font-size:11px}
+
+/* the trinket shelf now carries Megan's own drawings, which are not square */
+.trinket-item .tk-art img{object-fit:contain}
+
+/* sick-state login warning banner (hub) — reads as a system alert line */
+.sick-banner{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:12px 14px;
+  background:color-mix(in srgb,var(--bad) 9%,transparent);border-color:color-mix(in srgb,var(--bad) 35%,transparent);
+  border-left:2px solid var(--bad)}
+.sick-banner .sb-icon{font-size:20px;flex:none}
+.sick-banner .sb-text{flex:1;font-size:13.5px;color:var(--ink)}
+.sick-banner .sb-x{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;padding:2px 6px}
+.sick-banner .sb-x:hover{color:var(--ink)}
+
+/* gallery sick-lock state */
+.gallery-locked{padding:26px 20px;text-align:center}
+.gallery-locked .gl-icon{font-size:34px;margin-bottom:8px}
+.gallery-locked p{margin-top:6px}
+
+/* ---------- toasts ---------- */
+.toast-host{position:fixed;left:0;right:0;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:80;pointer-events:none;padding:0 16px}
+.toast{pointer-events:auto;font-family:var(--font-display);font-weight:600;font-size:13.5px;padding:10px 18px;border-radius:999px;
+  background:var(--panel-solid);color:var(--ink);border:1px solid var(--brd-2);box-shadow:0 8px 24px -8px rgba(0,0,0,.6);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.err{background:color-mix(in srgb,var(--bad) 24%,var(--panel-solid));border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
+.toast.good{background:color-mix(in srgb,var(--good) 24%,var(--panel-solid));border-color:color-mix(in srgb,var(--good) 50%,transparent)}
+
+/* ---------- room tutorial (bubble walkthrough, ported from WhenWorks) ----
+   The dimming is one giant box-shadow spread from the spotlight hole
+   rather than a clip-path or four separate panels: one element, no
+   geometry to get wrong, correct at any screen size. z-index sits above
+   .modal-scrim (50) so the tour can still spotlight a control even if a
+   sheet was somehow left open, and below .toast-host (80) / .feed-ghost
+   (90) so neither is ever hidden behind it. */
+.tour{position:fixed;inset:0;z-index:70;opacity:0;transition:opacity .2s ease}
+.tour.is-in{opacity:1}
+.tour__hole{
+  position:absolute;border-radius:var(--r-lg);
+  box-shadow:0 0 0 9999px rgba(3,6,14,.74);
+  outline:2px solid var(--accent);outline-offset:2px;
+  pointer-events:none;
+  transition:top .18s ease,left .18s ease,width .18s ease,height .18s ease;
+}
+.tour__bubble{
+  position:absolute;width:min(300px,calc(100vw - 20px));
+  background:var(--panel-solid);border:1px solid var(--brd-2);border-radius:var(--r-xl);
+  box-shadow:0 -20px 60px -20px #000,0 0 24px -6px color-mix(in srgb,var(--accent) 35%,transparent);
+  padding:16px;transition:top .18s ease,left .18s ease;
+}
+.tour__count{font-family:var(--font-display);font-weight:600;letter-spacing:1.5px;text-transform:uppercase;font-size:10px;color:var(--muted);margin-bottom:6px}
+.tour__title{font-family:var(--font-display);font-weight:600;font-size:16px;color:var(--ink);margin-bottom:6px}
+.tour__body{font-size:13.5px;line-height:1.45;color:var(--ink)}
+.tour__actions{display:flex;align-items:center;gap:8px;margin-top:14px}
+.tour__spacer{flex:1}
+.tour__skip{background:none;border:0;padding:8px 4px;font-family:var(--font-body);font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
+.tour__skip:hover{color:var(--ink)}
+@media (prefers-reduced-motion: reduce){.tour,.tour__hole,.tour__bubble{transition:none}}
+
+/* tapcross — her quadrant cross (General Trig rounds 2/5/8/12) */
+.tapcross{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:4px}
+.tapcross svg.tc{width:100%;max-width:260px;height:auto;overflow:visible}
+.tc-axis{stroke:var(--ink);stroke-width:2;stroke-linecap:round;fill:none}
+.tc-roman{fill:var(--faint);font-family:var(--font-num);font-size:13px}
+.tc-tick{fill:var(--accent);font-family:var(--font-display);font-size:38px;font-weight:700;pointer-events:none}
+.hit.is-ticked{fill:color-mix(in srgb,var(--accent) 12%,transparent)}
+.tc-buttons{display:flex;gap:9px;width:100%;justify-content:center;flex-wrap:wrap}
+.tc-buttons .tc-submit{flex:1;min-width:150px}
+.tc-noref{flex:1;min-width:150px}
+.tc-noref.is-on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink)}
+
+/* token pad — the reduction-formula keys (General Trig round 5) */
+.tokenpad .kdisp{font-family:var(--font-num);font-size:24px;letter-spacing:.5px}
+.tokenpad .key.tok{font-size:19px}
+
+/* the 🔔 reminder bell in the room header (her 2026-08-27 ruling: the ON
+   state is an off-switch, not a banner). Inherits .link-btn; only the tap
+   target and a faint on-tint are added — 44px is the floor for a thumb, and
+   an emoji glyph on its own is nowhere near it. */
+.link-btn.push-bell{min-width:44px;min-height:44px;line-height:1;font-size:19px}
+.link-btn.push-bell.is-on{filter:drop-shadow(0 0 6px rgba(58,160,255,.45))}
+.link-btn.push-bell:disabled{opacity:.5}
+
+/* ---- the fill-the-equation pad (t2 sine-rule set-up, 2026-08-27) ----
+   The display stops being a right-aligned running total and becomes the
+   equation skeleton, centred, with tappable-looking boxes. Boxes are sized
+   in ch so "sin 62°" and "14" do not make the frame jump about as they
+   land — a skeleton that reflows on every tap reads as an error. */
+/* tighter side padding than the plain keypad's 18px: the equation needs
+   the width more than the display needs the margin. At 375px this is the
+   difference between "x/sin 110° = 20/sin 105°" sitting on one line and
+   folding at the "=". Folding there is a graceful fallback, not a fault —
+   it reads like a second line of working — but one line is tidier. */
+.tokenpad.framed .kdisp{justify-content:center;font-size:21px;letter-spacing:0;flex-wrap:wrap;gap:2px;min-height:96px;padding:12px 8px}
+.tokenpad.framed .kval{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px}
+/* each side of the equation is one unbreakable unit — see paintFrame() */
+.tokenpad.framed .kside{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
+.tokenpad.framed .keq{padding:0 5px;font-size:22px}
+/* the stacked fraction (her ask). .sfrac already draws the bar as .sf-n's
+   border-bottom; all this does is give the bar room to clear the boxes and
+   stop the inherited .92em shrinking the numbers inside them. */
+/* align-items:stretch, NOT .sfrac's usual centre. The bar lives on .sf-n's
+   bottom edge, so a centred column draws it only as wide as the numerator
+   — fine for text, wrong here, where "x" over "sin 35°" would hang a 52px
+   bar over an 89px box. Stretching makes both rows the width of the wider
+   one, so the bar spans the whole fraction the way it does on paper. */
+.tokenpad.framed .kfrac{font-size:1em;margin:0;align-items:stretch}
+.tokenpad.framed .kfrac .sf-n{padding:0 4px 5px;border-bottom-width:2px;display:flex;justify-content:center}
+.tokenpad.framed .kfrac .sf-d{padding:5px 4px 0;display:flex;justify-content:center}
+.tokenpad.framed .kfx{color:var(--faint);padding:0 2px}
+/* ⚠️ var(--brd), NOT an invented name. The first draft of this used
+   var(--line), which does not exist in this stylesheet — an unknown colour
+   makes the whole `border` shorthand invalid, so the empty boxes shipped
+   with NO BORDER and the frame read as floating punctuation. Caught by
+   measuring the computed style, not by reading the file. The house tokens
+   are --brd / --brd-2 / --accent, and corners are var(--r-md), sharp. */
+.tokenpad.framed .kslot{display:inline-flex;align-items:center;justify-content:center;
+  min-width:5.2ch;height:34px;padding:0 6px;border-radius:var(--r-md);
+  border:1px dashed var(--brd-2);background:rgba(58,160,255,.05);font-size:18px}
+.tokenpad.framed .kslot.is-filled{border-style:solid;border-color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink)}
+/* the box the next tap lands in — the one thing this input must never
+   leave ambiguous */
+.tokenpad.framed .kslot.is-next{border-color:var(--accent);border-style:solid;
+  box-shadow:0 0 0 2px rgba(58,160,255,.30)}
+.tokenpad.framed .key.chip{font-size:17px;font-family:var(--font-num);white-space:nowrap}
+.tokenpad.framed .key-gap{pointer-events:none}
+@media (max-width:380px){
+  .tokenpad.framed .kdisp{font-size:18px}
+  .tokenpad.framed .kslot{min-width:4.6ch;height:31px;font-size:16px}
+  .tokenpad.framed .key.chip{font-size:15px}
+}
+
+/* quadrant-triangle engine (General Trig rounds 8 / 10) */
+.qt-axis{stroke:var(--ink);stroke-width:1.6;fill:none;opacity:.75}
+.qt-arrow{fill:var(--ink);opacity:.75}
+.qt-axlab{fill:var(--faint);font-family:var(--font-num);font-size:12px}
+.qt-tri{stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round}
+.qt-right{stroke:var(--accent);stroke-width:1.6;opacity:.8}
+.qt-arc{stroke:var(--warn);stroke-width:1.6}
+.qt-refarc{stroke:var(--good);stroke-width:1.6;stroke-dasharray:3 3}
+.qt-ang{fill:var(--warn);font-family:var(--font-num);font-size:13px}
+.qt-dot{fill:var(--accent)}
+.qt-slab{fill:var(--ink);font-family:var(--font-num);font-size:13px}
+.qt-title{fill:var(--faint);font-family:var(--font-num);font-size:11px}
+
+/* trig-graph quadrant bands (General Trig round 2) */
+.tg-band{opacity:.16}
+
+/* reveal frames — one teaching beat per tap (q.reveal) */
+.q-reveal{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.reveal-frame{border:1px solid var(--brd);border-radius:var(--r-md);padding:12px 14px;
+  background:rgba(255,255,255,.03);font-size:14.5px;line-height:1.55}
+.reveal-frame svg{max-width:100%;height:auto;display:block;margin:0 auto}
+.reveal-next{margin-bottom:14px;width:100%}
+
+/* steps — one question, several ordered sub-steps (q.type "steps") */
+.q-steps{display:flex;flex-direction:column;gap:14px}
+.q-step{border:1px solid var(--brd);border-radius:var(--r-md);padding:12px 13px;background:rgba(255,255,255,.02)}
+.q-step[data-state="active"]{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.q-step[data-state="retry"]{border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.q-step[data-state="done"]{opacity:.78}
+/* Round 3 (2026-08-27), her ask: once a step is answered, its input pad
+   collapses — otherwise the kids have to scroll up and down to build the
+   next equation. Hidden INSTANTLY (display:none, no height transition) so
+   mountSteps()'s bringIntoView() scroll-target math is never computed
+   against an animating box (⚠️ NEVER-TRUST-A-SMOOTH-SCROLL, sw v77). The
+   prompt, the entered value/equation (.kdisp), and the ✓ badge all stay —
+   only the digit grid / token chips / Submit button go. One selector
+   covers keypad.js AND tokenpad.js (both build on .kgrid), plus the
+   tapcross/doubletick Submit row (.tc-buttons). mc/mcmulti options are
+   left alone on purpose: the highlighted choice IS their "entered
+   answer" display, so hiding them would erase it. */
+.q-step[data-state="done"] .kgrid,
+.q-step[data-state="done"] .tc-buttons{display:none}
+.q-step-prompt{font-size:14.5px;line-height:1.5;margin-bottom:10px;color:var(--ink)}
+.q-step-mark{margin-left:8px;font-family:var(--font-display);font-weight:700;font-size:13px;color:var(--good);white-space:nowrap}
+.q-step-mark.retried{color:var(--warn)}
+.q-step .hint-box.step-hint{margin-top:12px;font-size:13.5px}
+/* a diagram that belongs to ONE step (gt8 draws the triangle only after
+   the quadrant is picked) */
+.q-step-graph{margin:2px 0 12px}
+.q-step-graph svg{width:100%;max-width:280px;height:auto;display:block;margin:0 auto}
+/* mcmulti — toggle several options, then Submit (gt13's denominators) */
+.q-options.mcmulti{margin-bottom:10px}
+.opt.is-on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--panel))}
+.mcmulti-submit{width:100%}
+.mcmulti-submit:disabled{opacity:.5;cursor:default}
+/* an equation shown on its own line inside a prompt (gt13) */
+.q-eq{display:inline-block;margin-top:6px;font-size:16px;line-height:2}
+.efrac{white-space:nowrap}
+/* a side value the learner placed by tapping (gt10's short-cut triangle) */
+.qt-placed{fill:var(--accent);font-weight:700}
+
+/* stacked fractions (General Trig) — js/ui.js fracHtml()/stackFrac() */
+.sfrac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 .18em;white-space:nowrap;font-size:.92em}
+.sfrac .sf-n{padding:0 .25em .05em;border-bottom:1.5px solid currentColor}
+.sfrac .sf-d{padding:.05em .25em 0}
+.opt .sfrac,.q-prompt .sfrac{font-size:.95em}
+/* a fraction that IS the exponent (x^(2/5)) — raised and small; the stacked
+   fraction inside inherits the sup's size (js/ui.js fracHtml, 2026-08-23) */
+sup.sf-exp{font-size:.62em;line-height:0;vertical-align:1.1em;margin-left:.06em}
+sup.sf-exp .sfrac,.opt sup.sf-exp .sfrac,.q-prompt sup.sf-exp .sfrac{font-size:1em;margin:0 .05em;vertical-align:baseline}
+/* a formula fragment never breaks across lines (her rule: "(90° ± θ)" on one line) */
+.nowrap,.q-f{white-space:nowrap}
+/* FORMULA LINE-BREAKING, app-wide (js/ui.js formulaHtml, her /go ruling
+   2026-08-22 morning) — a whole maths expression moves to the next line
+   as ONE unit; inline-block is what makes that happen (a plain inline
+   span has no "move me whole" behaviour — its children can still land on
+   separate lines independently). Only when the expression itself is
+   wider than its container does the browser wrap INSIDE it, and even
+   then only at the un-nowrapped space between .nowrap pieces (every
+   piece — a sign plus its operand, a bracket group, a stacked fraction —
+   stays glued, same white-space:nowrap rule as the existing bracket/
+   trig-chunk .nowrap above). max-width:100% stops the inline-block
+   itself from ever forcing the PAGE wider than its own container. */
+.fml{display:inline-block;max-width:100%;vertical-align:baseline}
+/* THE SAFETY NET (whole-app sweep, 2026-08-23). overflow-wrap is inert
+   under white-space:nowrap, so the previous belt-and-braces never fired
+   and a too-wide piece still pushed the page sideways (q6's ogive hint,
+   eq8's bracketed asides — 150 overflows in the 25-seed sweep). A piece
+   is now a shrink-to-fit INLINE-BLOCK with NORMAL white-space and
+   max-width:100%: when it fits it is laid out on one line exactly as
+   nowrap did (a shrink-to-fit box never wraps inside itself unless its
+   preferred width exceeds the room), and only a piece wider than the
+   screen wraps INSIDE itself, at a space — never off the edge. That is
+   her rule verbatim: move whole, break only when wider than the screen. */
+.fml .nowrap{display:inline-block;max-width:100%;white-space:normal;vertical-align:baseline}
+.q-oah{margin:0 0 10px}
+.q-oah table{margin:0 auto}
+/* double tick (round 8): two colours of ✓ on one cross, a numbered pass prompt */
+.tc-tick.a{fill:var(--good)} .tc-tick.b{fill:#60a5fa}
+.tc-pass-prompt{font-size:14.5px;color:var(--ink);margin:0 0 4px;align-self:stretch}
+.tc-pass{display:inline-block;width:20px;height:20px;border-radius:50%;text-align:center;line-height:20px;font-size:12px;font-weight:700;margin-right:6px;color:#070b16}
+.tc-pass.a{background:var(--good)} .tc-pass.b{background:#60a5fa} .tc-pass.c{background:var(--warn)}
+/* sketchfill (round 8): one keypad, the typed sides appear on the sketch */
+.q-sketchfill .q-step-graph{margin-bottom:8px}
+.q-sketchfill .sf-prompt{font-size:15px;margin:4px 0 6px}
+
+/* ============================================================
+   💬 FEEDBACK + 📄 PAPERS  (FEEDBACK-PAPERS-BRIEF.md, 2026-08-24)
+   Both features keep their styles HERE rather than in a new stylesheet:
+   a new file would have to be added to sw.js's SHELL to survive offline,
+   and the brief holds sw.js at v68 for the foreman. These rules ride
+   styles.css, which is already in the SHELL.
+   ============================================================ */
+
+/* ---------- 💬 the button ----------
+   Fixed bottom-RIGHT, and deliberately small. .view already reserves a
+   96px bottom gutter, so at full scroll the button sits in that gutter,
+   BELOW the last control on the page — it can never cover the Check /
+   Submit button a learner is reaching for (checked at 375px on hub,
+   chapter, play, blip and exam).
+   z-index 75: above the tour (70) so it is reachable during a
+   walkthrough, below .toast-host (80) so "Sent 💌" is never hidden
+   behind the very button that sent it. */
+.fb-fab{position:fixed;right:14px;bottom:14px;z-index:75;
+  width:46px;height:46px;border-radius:50%;font-size:21px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;
+  background:var(--panel-solid);color:var(--ink);border:1px solid var(--brd-2);
+  box-shadow:0 8px 24px -8px rgba(0,0,0,.6);transition:.15s}
+.fb-fab:hover{border-color:var(--accent);transform:translateY(-1px)}
+.fb-fab[hidden]{display:none}
+/* ⚠️ THE PLAYER SCREENS (play / examPlay / funfunPlay) get the SAME button
+   in the FLOW instead — see js/feedback.js FLOW_SCREENS for the measured
+   reason. It lands inside the 96px bottom gutter .view already reserves, so
+   it cannot cover the Check / submit control at any scroll offset. A pill
+   with a label, not a lone circle: in the flow a bare 💬 reads as a stray,
+   and this is the screen where a learner most needs to know what it does. */
+.fb-fab--inline{position:static;width:auto;height:42px;border-radius:999px;
+  padding:0 16px;gap:8px;grid-auto-flow:column;place-items:center;
+  margin:20px 0 0 auto;box-shadow:none;font-size:16px}
+.fb-fab--inline:hover{transform:none;border-color:var(--accent)}
+.fb-fab-label{font-family:var(--font-display);font-weight:600;font-size:13px;color:var(--muted)}
+.fb-fab--inline:hover .fb-fab-label{color:var(--ink)}
+
+/* ---------- 💬 the sheet ----------
+   Rides the existing .modal-scrim / .modal bottom-sheet chrome (the same
+   one the "I'm lost" concept modal uses) — only the innards are new. */
+.fb-sheet .fb-intro{margin-bottom:12px}
+.fb-body{font-family:var(--font-body);font-size:16px;color:var(--ink);
+  background:var(--panel);border:1px solid var(--brd-2);border-radius:var(--r-md);
+  padding:12px 14px;width:100%;outline:none;resize:vertical;min-height:104px;line-height:1.55}
+.fb-body:focus{border-color:var(--accent)}
+.fb-count{font-family:var(--font-num);font-size:11px;color:var(--faint);text-align:right;margin:4px 0 12px}
+/* the whole row is the hit target — a bare 16px checkbox is a miss on a phone */
+.fb-anon{display:flex;align-items:center;gap:10px;cursor:pointer;
+  padding:11px 12px;border:1px solid var(--brd);border-radius:var(--r-md);background:rgba(58,160,255,.05)}
+.fb-anon input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.fb-anon-label{font-family:var(--font-display);font-weight:600;font-size:14px;color:var(--ink)}
+.fb-anon-note{margin:6px 2px 14px}
+
+/* ---------- 📄 papers ---------- */
+.pp-mount{margin-top:12px}
+.pp-loading{margin:0}
+.pp-group + .pp-group{margin-top:16px}
+.pp-group-head{font-family:var(--font-display);font-weight:600;font-size:11px;
+  text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:6px}
+.pp-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--brd)}
+.pp-row:last-child{border-bottom:none}
+/* min-width:0 is what lets a long paper title ELLIPSIS instead of pushing
+   the Open button off a 375px screen (the flex-child default is min-content) */
+.pp-info{flex:1 1 auto;min-width:0}
+.pp-title{font-size:14.5px;color:var(--ink);overflow-wrap:anywhere}
+.pp-meta{margin-top:2px}
+.pp-open{flex:0 0 auto}
+
+/* ---------- 💬 admin (admin.html's Feedback + Papers sections) ---------- */
+.adm-fb-row{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-bottom:1px solid var(--brd)}
+.adm-fb-row:last-child{border-bottom:none}
+.adm-fb-row.unread{background:rgba(58,160,255,.05)}
+.adm-fb-main{flex:1 1 auto;min-width:0}
+.adm-fb-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.adm-fb-name{font-family:var(--font-display);font-weight:600;font-size:13.5px;color:var(--ink)}
+.adm-fb-name.anon{color:var(--muted);font-style:italic}
+/* the context is capped at 120 chars server-side, not 20 — a malformed
+   client could still send a long one, and a long chip would stretch the
+   row and push the note text off the page. Ellipsis it; the full string
+   is on the title attribute. */
+.adm-fb-ctx{font-family:var(--font-num);font-size:10.5px;padding:2px 7px;border-radius:999px;
+  color:var(--accent);background:rgba(58,160,255,.12);border:1px solid var(--brd);
+  max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-fb-body{font-size:13.5px;line-height:1.55;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.adm-fb-tick{flex:0 0 auto}
+.adm-unread{color:var(--warn);font-family:var(--font-num)}

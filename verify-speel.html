@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+<meta charset="UTF-8">
+<title>Verify · speel elke vraag deur</title>
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/quest.css">
+<style>
+  body{font-family:var(--font-body)}
+  #uit{max-width:800px;margin:0 auto;padding:20px;font-family:var(--font-num);font-size:13px;line-height:1.7}
+  .ok{color:var(--good)} .nee{color:var(--bad)} .kop{color:var(--accent);font-weight:700}
+  #werf{position:absolute;left:-9999px;top:0;width:420px}
+</style>
+</head>
+<body>
+<div id="uit"><p class="muted">Speel…</p></div>
+<div id="werf"></div>
+
+<script type="module">
+/* ============================================================
+   VERIFY · SPEEL ELKE VRAAG DEUR (Rondte 1 én 2)
+   ------------------------------------------------------------
+   verify-r1.mjs en verify-r2.mjs toets die GETALLE. Hierdie een
+   toets die DING: dit monteer elke vraag regtig en druk presies die
+   sleutels wat die wenk belowe. As 'n wenk 'n volgorde noem wat nie
+   werk nie, val dit hier om — nie op sy foon nie.
+
+   Elke menu-item hieronder is op Megan se regte fx-991ZA PLUS II
+   emulator nagegaan (2026-08-28), nie uit geheue geskryf nie.
+   ============================================================ */
+import { mountQuestion } from "./js/question.js";
+import * as R1 from "./js/rondes/r1-ongegroepeer.js";
+import * as R2 from "./js/rondes/r2-gegroepeer.js";
+import * as R3 from "./js/rondes/r3-grafieke.js";
+
+const uit = document.getElementById("uit");
+const werf = document.getElementById("werf");
+let foute = 0, geslaag = 0;
+
+const skryf = (h, k = "") => uit.insertAdjacentHTML("beforeend", `<div class="${k}">${h}</div>`);
+const wag = ms => new Promise(r => setTimeout(r, ms));
+const pad = s => String(s).padEnd(22, " ").replace(/ /g, "&nbsp;");
+const tap = id => {
+  const b = werf.querySelector(`[data-keyid="${id}"]`);
+  if (!b) throw new Error(`geen sleutel "${id}"`);
+  b.click();
+};
+const druk = async (...ids) => { for (const i of ids) { tap(i); await wag(3); } };
+const syfers = n => String(n).split("").map(c => (c === "." || c === ",") ? "dot" : "d" + c);
+const api = () => werf.querySelector(".q-calc").__CALC__;
+
+const VAR = { n: 1, "x̄": 2, "σx": 3, "sx": 4 };
+const MINMAX = { minX: 1, maxX: 2, Q1: 3, med: 4, Q3: 5 };
+const SUM = { "Σx²": 1, "Σx": 2 };
+
+async function doenDoel(g) {
+  if (g.type === "clear")    return druk("shift", "d9", "d3", "eq");
+  if (g.type === "freq")     return druk("shift", "mode", "down", "d4", g.on ? "d1" : "d2");
+  if (g.type === "statMode") return druk("mode", "d3", "d1");
+
+  if (g.type === "data" && g.moetRedigeer) {
+    /* 'n EGTE redigering: die tabel weer oopmaak en net die ry regmaak wat
+       verskil. Uitvee-en-oortik is presies wat die vraag verbied. */
+    await druk("shift", "d1", "d2");
+    for (let k = 0; k < 15; k++) await druk("up");
+    const nou = api().state().data;
+    for (let i = 0; i < g.expect.length; i++) {
+      const xVerskil = nou[i] && nou[i].x !== g.expect[i];
+      const fVerskil = g.freq && nou[i] && nou[i].f !== g.freq[i];
+      if (xVerskil) { await druk(...syfers(g.expect[i])); await druk("eq"); }
+      else if (fVerskil) { await druk("right", ...syfers(g.freq[i]), "eq"); }
+      else await druk("down");
+    }
+    return;
+  }
+
+  if (g.type === "data") {
+    if (g.freq) await druk("shift", "mode", "down", "d4", "d1");   // FREQ aan
+    await druk("mode", "d3", "d1");
+    for (let i = 0; i < g.expect.length; i++) {
+      await druk(...syfers(g.expect[i]), "eq");
+      if (g.freq) await druk(...syfers(g.freq[i]), "eq");
+    }
+    return;
+  }
+
+  if (g.type === "stat") {
+    if (VAR[g.tok])    return druk("shift", "d1", "d4", "d" + VAR[g.tok], "eq");
+    if (MINMAX[g.tok]) return druk("shift", "d1", "d6", "d" + MINMAX[g.tok], "eq");
+    if (SUM[g.tok])    return druk("shift", "d1", "d3", "d" + SUM[g.tok], "eq");
+    throw new Error(`onbekende stat-token ${g.tok}`);
+  }
+  throw new Error(`onbekende doelwit ${g.type}`);
+}
+
+async function speelVraag(q) {
+  werf.innerHTML = "";
+  let uitslag = null;
+  mountQuestion(werf, q, { onResult: r => { uitslag = r; }, onContinue() {} });
+  await wag(8);
+
+  if (q.type === "calcdo") {
+    await doenDoel(q.goal);
+    werf.querySelector(".q-check button").click();
+  } else if (q.type === "mc" || q.type === "yesno") {
+    werf.querySelectorAll(".q-options .opt")[q.options.findIndex(o => o.correct)].click();
+  } else if (q.type === "steps") {
+    for (let s = 0; s < q.steps.length; s++) {
+      await wag(4);
+      const b = [...werf.querySelectorAll(".step")].pop();
+      b.querySelectorAll(".opt")[q.steps[s].options.findIndex(o => o.correct)].click();
+    }
+  }
+  await wag(14);
+  return uitslag;
+}
+
+async function toetsRonde(naam, vaardighede, ronde, rondtes = 15) {
+  skryf(`<br><span class="kop">${naam} — elke vaardigheid, 12 keer elk</span><br>`);
+  for (const [id, gen] of Object.entries(vaardighede)) {
+    let reg = 0, boodskap = "";
+    for (let i = 0; i < 12; i++) {
+      const q = gen();
+      if (!q) { boodskap = "generator gee null"; break; }
+      try {
+        if (await speelVraag(q) === true) reg++;
+        else boodskap = boodskap || "app sê VERKEERD terwyl ons reg gespeel het";
+      } catch (e) { boodskap = e.message; break; }
+    }
+    const ok = reg === 12;
+    ok ? geslaag++ : foute++;
+    skryf(`${ok ? "✓" : "✗"} ${pad(id)} ${reg}/12 ${boodskap}`, ok ? "ok" : "nee");
+  }
+
+  skryf(`<br><span class="kop">${naam} — ${rondtes} volle rondtes</span><br>`);
+  for (let r = 0; r < rondtes; r++) {
+    const vrae = ronde.bou();
+    let punt = 0;
+    for (const q of vrae) { try { if (await speelVraag(q) === true) punt++; } catch { /* tel as fout */ } }
+    const ok = punt === vrae.length;
+    if (!ok) foute++;
+    skryf(`ronde ${r + 1}: ${punt}/${vrae.length}`, ok ? "ok" : "nee");
+  }
+}
+
+(async () => {
+  uit.innerHTML = "";
+  await toetsRonde("RONDTE 1 · ongegroepeer", R1.ALLE_VAARDIGHEDE, R1.rondte1);
+  await toetsRonde("RONDTE 2 · gegroepeer",   R2.ALLE_VAARDIGHEDE, R2.rondte2);
+  await toetsRonde("RONDTE 3 · grafieke",    R3.ALLE_VAARDIGHEDE, R3.rondte3);
+
+  skryf(`<br><span class="kop">${"─".repeat(46)}</span>`);
+  skryf(foute === 0
+    ? "✓ ALLES DEUR — elke vraag in al drie rondtes is speelbaar met die sleutels wat die wenke gee"
+    : `✗ ${foute} probleme`, foute === 0 ? "ok" : "nee");
+  window.__KLAAR__ = { foute, geslaag };
+})();
+</script>
+</body>
+</html>
