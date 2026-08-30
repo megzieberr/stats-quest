@@ -14,8 +14,9 @@ import { recordRonde, rondeStat } from "./store.js";
 import { rondte1 } from "./rondes/r1-ongegroepeer.js";
 import { rondte2 } from "./rondes/r2-gegroepeer.js";
 import { rondte3 } from "./rondes/r3-grafieke.js";
+import { rondte4 } from "./rondes/r4-vraestel.js";
 
-const RONDTES = [rondte1, rondte2, rondte3];
+const RONDTES = [rondte1, rondte2, rondte3, rondte4];
 const app = document.getElementById("app");
 
 function view() {

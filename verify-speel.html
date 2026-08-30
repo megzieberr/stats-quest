@@ -32,6 +32,7 @@ import { mountQuestion } from "./js/question.js";
 import * as R1 from "./js/rondes/r1-ongegroepeer.js";
 import * as R2 from "./js/rondes/r2-gegroepeer.js";
 import * as R3 from "./js/rondes/r3-grafieke.js";
+import * as R4 from "./js/rondes/r4-vraestel.js";
 
 const uit = document.getElementById("uit");
 const werf = document.getElementById("werf");
@@ -164,10 +165,11 @@ async function toetsRonde(naam, vaardighede, ronde, rondtes = 15) {
   await toetsRonde("RONDTE 1 · ongegroepeer", R1.ALLE_VAARDIGHEDE, R1.rondte1);
   await toetsRonde("RONDTE 2 · gegroepeer",   R2.ALLE_VAARDIGHEDE, R2.rondte2);
   await toetsRonde("RONDTE 3 · grafieke",    R3.ALLE_VAARDIGHEDE, R3.rondte3);
+  await toetsRonde("RONDTE 4 · vraestel",    R4.ALLE_VAARDIGHEDE, R4.rondte4);
 
   skryf(`<br><span class="kop">${"─".repeat(46)}</span>`);
   skryf(foute === 0
-    ? "✓ ALLES DEUR — elke vraag in al drie rondtes is speelbaar met die sleutels wat die wenke gee"
+    ? "✓ ALLES DEUR — elke vraag in al vier rondtes is speelbaar met die sleutels wat die wenke gee"
     : `✗ ${foute} probleme`, foute === 0 ? "ok" : "nee");
   window.__KLAAR__ = { foute, geslaag };
 })();
