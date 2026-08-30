@@ -21,7 +21,7 @@
 import { renderGraph } from "../engine/stats-graph.js";
 import {
   tekenStaaf, tekenDubbelStaaf, tekenLyn, tekenSirkel, tekenStamBlaar,
-  meetStaaf, meetLyn, meetSektore, bouStamBlaar,
+  meetStaaf, meetLyn, meetSektore, bouStamBlaar, graad9Stap,
 } from "../engine/g9-grafieke.js";
 import { sortAsc, quartilesExclusive } from "../statlib.js";
 import { G, keuses, woordKeuses, randInt, pick, shuffled } from "./_gedeel.js";
@@ -35,36 +35,54 @@ const VERVOER  = ["Bus", "Stap", "Taxi", "Motor", "Fiets"];
 const VAKKE    = ["Wiskunde", "Wetenskap"];
 const GEURE    = ["Sjokolade", "Aarbei"];
 
-/* ongelyke waardes, sodat "die grootste" nooit dubbelsinnig is */
-function uniekeWaardes(n, lo, hi) {
-  for (let p = 0; p < 300; p++) {
-    const a = Array.from({ length: n }, () => randInt(lo, hi));
-    if (new Set(a).size === n) return a;
-  }
-  return Array.from({ length: n }, (_, i) => lo + i);
+/* ------------------------------------------------------------
+   ONGELYKE VEELVOUDE van 'n gegewe stap — vir enige grafiek waarvan die
+   leerder 'n waarde van die y-as moet AFLEES. graad9Stap(hi) gee presies
+   die stap wat die tekenenjin (g9-grafieke.js) vir hierdie boonste grens
+   sal kies, so 'n staaf/lyn wat hier gegenereer word, val altyd op 'n
+   sigbare roosterlyn — nooit tussenin, soos die 13-en-34-geval wat Megan
+   raakgeloop het nie.
+   ------------------------------------------------------------ */
+function uniekeVeelvoude(n, lo, hi, step) {
+  const loM = Math.ceil(lo / step) * step;
+  const hiM = Math.floor(hi / step) * step;
+  const kandidate = [];
+  for (let v = loM; v <= hiM; v += step) kandidate.push(v);
+  if (kandidate.length < n) return kandidate;          // val nooit hier uit met ons eie grense nie
+  return shuffled(kandidate).slice(0, n);
 }
+
+const STAAF_HI = 40;                    // ≤ 40 → graad9Stap kies 5
+const LYN_HI = 40;                      // dieselfde emmer as staaf
+const DSTAAF_HI = 60;                   // 40 < 60 ≤ 90 → graad9Stap kies 10
 
 const staafData = () => {
   const n = randInt(4, 5);
   const name = shuffled(SPORTE).slice(0, n);
-  const w = uniekeWaardes(n, 3, 20);
+  const w = uniekeVeelvoude(n, 5, STAAF_HI, graad9Stap(STAAF_HI));
   return { kategorieë: name.map((naam, i) => ({ naam, waarde: w[i] })), asTitel: "Gunsteling sport" };
 };
 
 const lynData = () => {
   const n = randInt(5, 6);
-  const w = uniekeWaardes(n, 4, 30);
+  const w = uniekeVeelvoude(n, 5, LYN_HI, graad9Stap(LYN_HI));
   return { punte: MAANDE.slice(0, n).map((naam, i) => ({ naam, waarde: w[i] })), asTitel: "Maand" };
 };
 
 const dstaafData = () => {
   const n = 4;
-  const a = uniekeWaardes(n, 10, 60), b = uniekeWaardes(n, 10, 60);
+  const stap = graad9Stap(DSTAAF_HI);
+  const a = uniekeVeelvoude(n, 10, DSTAAF_HI, stap), b = uniekeVeelvoude(n, 10, DSTAAF_HI, stap);
   return {
     kategorieë: MAANDE.slice(0, n).map((naam, i) => ({ naam, a: a[i], b: b[i] })),
     reeksA: GEURE[0], reeksB: GEURE[1], asTitel: "Maand",
   };
 };
+
+/* Uitgevoer net vir verify-r3.mjs — dieselfde rede as g9-grafieke.js se
+   meetStaaf/meetLyn: die toetsbank moet die rou datastel kan sien om te
+   bewys elke waarde 'n veelvoud van sy grafiek se as-stap is. */
+export { staafData, lynData, dstaafData };
 
 const sirkelData = () => {
   /* frekwensies wat op 'n totaal van 180 of 360 uitkom, sodat elke hoek
@@ -180,16 +198,33 @@ const dstaafVerskil = () => {
     const k = pick(d.kategorieë);
     const verskil = Math.abs(k.a - k.b);
     if (verskil === 0) continue;
-    const antw = keuses(verskil, [k.a + k.b, k.a, k.b]);
-    if (!antw) continue;
+    const ander = d.kategorieë.filter(c => c !== k).flatMap(c => [c.a, c.b]);
+    const kA = keuses(k.a, [k.b, ...ander]);
+    const kB = keuses(k.b, [k.a, ...ander]);
+    const kVerskil = keuses(verskil, [k.a + k.b, k.a, k.b]);
+    if (!kA || !kB || !kVerskil) continue;
     return {
-      type: "mc",
-      prompt: `Wat is die <b>verskil</b> tussen ${d.reeksA} en ${d.reeksB} in <b>${k.naam}</b>?`,
+      type: "steps",
+      prompt: `Werk die <b>verskil</b> tussen ${d.reeksA} en ${d.reeksB} in <b>${k.naam}</b> uit.`,
       graaf: tekenDubbelStaaf(d),
-      options: antw,
       hint: "Lees albei stawe vir daardie maand af en trek die kleinste van die grootste af.",
-      answerLabel: G(verskil),
-      solution: [{ s: `${G(Math.max(k.a, k.b))} − ${G(Math.min(k.a, k.b))} = ${G(verskil)}` }],
+      steps: [
+        {
+          prompt: `Lees die waarde vir <b>${d.reeksA}</b> in ${k.naam} af.`,
+          options: kA,
+          note: `${d.reeksA} in ${k.naam}: <b>${G(k.a)}</b>`,
+        },
+        {
+          prompt: `Lees die waarde vir <b>${d.reeksB}</b> in ${k.naam} af.`,
+          options: kB,
+          note: `${d.reeksB} in ${k.naam}: <b>${G(k.b)}</b>`,
+        },
+        {
+          prompt: "Bereken die verskil.",
+          options: kVerskil,
+          note: `${G(Math.max(k.a, k.b))} − ${G(Math.min(k.a, k.b))} = <b>${G(verskil)}</b>`,
+        },
+      ],
     };
   }
   return null;
@@ -363,24 +398,42 @@ const sirkelHoek = () => {
 };
 
 const persentasieToename = () => {
-  for (let poging = 0; poging < 80; poging++) {
+  /* 'n Ruim tal pogings: sedert Task B se veelvoud-snap kom 'n heelgetal-
+     persentasie gereeld genoeg voor, maar dit bly 'n toevalstreffer — nooit
+     'n oneindige lus toelaat, en die null-terugval hierbo bly staan as die
+     poel 'n slag droogloop. */
+  for (let poging = 0; poging < 400; poging++) {
     const d = lynData();
     const i = randInt(0, d.punte.length - 2);
     const van = d.punte[i], na = d.punte[i + 1];
     if (na.waarde <= van.waarde) continue;
     const toename = na.waarde - van.waarde;
     const pers = toename / van.waarde * 100;
+    if (!Number.isInteger(pers)) continue;             // lelike desimale % word oorgerol
 
+    const ander = d.punte.filter(p => p !== van && p !== na).map(p => p.waarde);
+    const kVan = keuses(van.waarde, [na.waarde, ...ander]);
+    const kNa = keuses(na.waarde, [van.waarde, ...ander]);
     const kToe = keuses(toename, [na.waarde + van.waarde, na.waarde, van.waarde]);
     const kPers = keuses(pers, [toename / na.waarde * 100, toename, pers / 2]);
-    if (!kToe || !kPers) continue;
+    if (!kVan || !kNa || !kToe || !kPers) continue;
 
     return {
       type: "steps",
       prompt: `Werk die <b>persentasie toename</b> van ${van.naam} tot ${na.naam} uit.`,
       graaf: tekenLyn(d),
-      hint: "Eers die toename, dan die toename as 'n persentasie van waar jy BEGIN het.",
+      hint: "Eers albei waardes aflees, dan die toename, dan die toename as 'n persentasie van waar jy BEGIN het.",
       steps: [
+        {
+          prompt: `Lees die waarde vir <b>${van.naam}</b> af.`,
+          options: kVan,
+          note: `Die punt bo ${van.naam} lê op <b>${G(van.waarde)}</b>.`,
+        },
+        {
+          prompt: `Lees die waarde vir <b>${na.naam}</b> af.`,
+          options: kNa,
+          note: `Die punt bo ${na.naam} lê op <b>${G(na.waarde)}</b>.`,
+        },
         {
           prompt: `Hoeveel het dit van ${van.naam} tot ${na.naam} toegeneem?`,
           options: kToe,
@@ -514,8 +567,11 @@ const asseBenoem = () => ({
    DIE RONDTE
    ============================================================ */
 
-const AFLEES = [staafLees, lynLees, dstaafVerskil, stamBlaarLees, histogramModaal, boksSnorLees, sirkelGrootste];
-const KETTINGS = [sirkelHoek, persentasieToename, boksSnorIkv];
+/* dstaafVerskil is 'n `steps`-ketting sedert Megan se 2026-08-30-regstelling
+   (lees-lees-trek-af, nie een MC wat stilweg twee afleeswerkies vra nie) —
+   dit hoort dus by KETTINGS, nie by AFLEES nie. AFLEES bly ses mc-vrae. */
+const AFLEES = [staafLees, lynLees, stamBlaarLees, histogramModaal, boksSnorLees, sirkelGrootste];
+const KETTINGS = [sirkelHoek, persentasieToename, boksSnorIkv, dstaafVerskil];
 const TEORIE = [watterGrafiek, gapings, sleutelVraag, sirkelTotaalVraag, lynGebruik, asseBenoem];
 
 export const ALLE_VAARDIGHEDE = {
@@ -535,12 +591,24 @@ export const rondte3 = {
   blurb: "Staaf, histogram, lyn, sirkel, stam-en-blaar en boks-en-snor — aflees, en weet watter een waar hoort.",
   lengte: 13,
 
+  intro: [
+    {
+      titel: "Hoe lees jy 'n grafiek?",
+      html: `<p>Loop met jou oog van die staaf se bokant (of die punt) <b>sywaarts</b> na die as
+      en lees die getal op die roosterlyn — elke waarde in hierdie rondte val presies op
+      'n lyn.</p>
+      <p>By 'n <b>dubbelstaaf</b> sê die sleutel watter kleur watter reeks is.</p>
+      <p>By 'n <b>boks-en-snor</b> is die vyf getalle van links na regs: min, Q1, mediaan,
+      Q3, maks.</p>`,
+    },
+  ],
+
   bou() {
     const vrae = [];
     // 1–6 · ses aflees-vrae, elkeen 'n ander soort grafiek
     shuffled(AFLEES).slice(0, 6).forEach(g => vrae.push(rol(g, ...AFLEES)));
-    // 7–9 · al drie kettings
-    shuffled(KETTINGS).forEach(g => vrae.push(rol(g, ...KETTINGS)));
+    // 7–9 · drie kettings uit 'n poel van vier
+    shuffled(KETTINGS).slice(0, 3).forEach(g => vrae.push(rol(g, ...KETTINGS)));
     // 10–13 · vier teorievrae
     shuffled(TEORIE).slice(0, 4).forEach(g => vrae.push(rol(g, ...TEORIE)));
     return vrae;

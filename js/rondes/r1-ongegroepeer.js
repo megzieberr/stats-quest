@@ -541,6 +541,21 @@ export const rondte1 = {
   blurb: "Die sakrekenaarstappe vir los waardes — skoonmaak, intik, aflees, en dan IKV en uitskieters.",
   lengte: 13,
 
+  intro: [
+    {
+      titel: "Die ritueel",
+      html: `<ol>
+        <li>Maak skoon — SHIFT, 9, 3, =</li>
+        <li>Sit FREQ af — vir los waardes</li>
+        <li>STAT-modus — MODE, 3, 1</li>
+        <li>Tik die data in — elke getal gevolg deur =</li>
+        <li>Lees af — onder SHIFT, 1 (STAT)</li>
+      </ol>
+      <p>Die sakrekenaar het <b>geen knoppie</b> vir die modus, die omvang, die IKV of die
+      uitskietergrense nie — dié doen jy self, en hierdie rondte oefen presies dit.</p>`,
+    },
+  ],
+
   bou() {
     const vrae = [];
 

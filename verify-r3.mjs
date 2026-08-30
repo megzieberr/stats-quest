@@ -12,8 +12,8 @@
    ============================================================ */
 import { sortAsc, quartilesExclusive } from "./js/statlib.js";
 import { computeBox, computeHist } from "./js/engine/stats-graph.js";
-import { meetStaaf, meetLyn, meetSektore, meetDubbelStaaf, bouStamBlaar } from "./js/engine/g9-grafieke.js";
-import { ALLE_VAARDIGHEDE, rondte3 } from "./js/rondes/r3-grafieke.js";
+import { meetStaaf, meetLyn, meetSektore, meetDubbelStaaf, bouStamBlaar, graad9Stap } from "./js/engine/g9-grafieke.js";
+import { ALLE_VAARDIGHEDE, rondte3, staafData, lynData, dstaafData } from "./js/rondes/r3-grafieke.js";
 
 let foute = 0, toetse = 0;
 const gesien = new Set();
@@ -146,6 +146,66 @@ for (let i = 0; i < 400; i++) {
       `terugbou gee ${terug} in plaas van ${data}`);
 }
 console.log("  · stam-en-blaar: 400 stelle bou presies die oorspronklike data terug\n");
+
+/* ============================================================
+   2b · NUWE VOORWAARDES — 2026-08-30-regstelling
+   ------------------------------------------------------------ */
+console.log("VEELVOUDE VAN DIE AS-STAP — staaf/dstaaf/lyn\n");
+
+for (let i = 0; i < 300; i++) {
+  const d = staafData();
+  const maks = Math.max(...d.kategorieë.map(k => k.waarde));
+  const stap = graad9Stap(maks);
+  d.kategorieë.forEach(k => kyk("staafData-veelvoud", k.waarde % stap === 0,
+    `${k.naam}: ${k.waarde} is nie 'n veelvoud van sy as-stap (${stap}) nie`));
+}
+for (let i = 0; i < 300; i++) {
+  const d = lynData();
+  const maks = Math.max(...d.punte.map(p => p.waarde));
+  const stap = graad9Stap(maks);
+  d.punte.forEach(p => kyk("lynData-veelvoud", p.waarde % stap === 0,
+    `${p.naam}: ${p.waarde} is nie 'n veelvoud van sy as-stap (${stap}) nie`));
+}
+for (let i = 0; i < 300; i++) {
+  const d = dstaafData();
+  const maks = Math.max(...d.kategorieë.flatMap(k => [k.a, k.b]));
+  const stap = graad9Stap(maks);
+  d.kategorieë.forEach(k => {
+    kyk("dstaafData-veelvoud", k.a % stap === 0, `${k.naam}/a: ${k.a} is nie 'n veelvoud van sy as-stap (${stap}) nie`);
+    kyk("dstaafData-veelvoud", k.b % stap === 0, `${k.naam}/b: ${k.b} is nie 'n veelvoud van sy as-stap (${stap}) nie`);
+  });
+}
+console.log("  · 300×3 datastelle, elke waarde is 'n veelvoud van sy grafiek se as-stap\n");
+
+console.log("PERSENTASIETOENAME — 5 stappe, finale % is altyd 'n heelgetal\n");
+for (let i = 0; i < 300; i++) {
+  const q = ALLE_VAARDIGHEDE.persentasieToename();
+  if (!q) continue;
+  kyk("persentasieToename", Array.isArray(q.steps) && q.steps.length === 5, `${q.steps && q.steps.length} stappe, verwag 5`);
+  const laaste = q.steps[q.steps.length - 1] && q.steps[q.steps.length - 1].note;
+  const m = String(laaste).match(/=\s*<b>([^<%]+)%<\/b>/);
+  kyk("persentasieToename", !!m, `geen % gevind in laaste stap se note: ${laaste}`);
+  if (m) kyk("persentasieToename", !m[1].includes(","), `finale persentasie is nie 'n heelgetal nie: ${m[1]}%`);
+}
+console.log("  · 300 rolle, elke ketting het 5 stappe en 'n heelgetal-persentasie\n");
+
+console.log("DSTAAFVERSKIL — 3-stap ketting, laaste antwoord is |a − b|\n");
+for (let i = 0; i < 300; i++) {
+  const q = ALLE_VAARDIGHEDE.dstaafVerskil();
+  if (!q) continue;
+  kyk("dstaafVerskil", q.type === "steps", `tipe is "${q.type}", verwag steps`);
+  if (q.type !== "steps" || !Array.isArray(q.steps) || q.steps.length !== 3) {
+    fout("dstaafVerskil", `${q.steps && q.steps.length} stappe, verwag 3`);
+    continue;
+  }
+  const getal = lbl => Number(String(lbl).replace(/\s/g, "").replace(",", ".").replace("−", "-"));
+  const regA = getal((q.steps[0].options.find(o => o.correct) || {}).label);
+  const regB = getal((q.steps[1].options.find(o => o.correct) || {}).label);
+  const regVerskil = getal((q.steps[2].options.find(o => o.correct) || {}).label);
+  kyk("dstaafVerskil", Math.abs(regVerskil - Math.abs(regA - regB)) < 0.01,
+      `laaste stap se antwoord ${regVerskil} klop nie met |${regA} − ${regB}| nie`);
+}
+console.log("  · 300 kettings, elkeen se laaste antwoord is |a − b|\n");
 
 /* ---- 3 · die rondte ---- */
 console.log("DIE RONDTE — 200 keer gebou\n");

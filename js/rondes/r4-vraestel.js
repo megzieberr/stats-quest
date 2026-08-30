@@ -2,267 +2,43 @@
    RONDTE 4 · DIE VRAESTEL
    ------------------------------------------------------------
    Sy GEC-vraestel is 75 punte, ALLES meerkeuse. Hierdie rondte
-   boots dit na: 13 meerkeuse-vrae, deurmekaar uit al drie
-   rondtes se werk. GEEN calcdo hier nie — op die regte vraestel
-   het hy sy eie sakrekenaar langs hom, so hy doen die stappe
-   self en kies net die antwoord.
+   boots dit na: 13 vrae, deurmekaar uit al drie rondtes se werk.
 
-     vraag 1–4    ongegroepeer  (aflees, omvang, IKV, uitskietergrense)
-     vraag 5–7    gegroepeer    (n totaal, klas, middelpunt/wydte, Σfx/gemiddeld)
-     vraag 8–11   grafieke      (aflees, sirkelhoek en die terugwerkende kant)
-     vraag 12–13  teorie        (watter grafiek, watter sleutelvolgorde)
+   Megan se 2026-08-30 beslissing keer die ou "GEEN calcdo hier nie"-
+   reël om: die spel bestaan sodat hy die sakrekenaar OEFEN, dus word
+   die data-vrae (1–7) nou die REGTE ding — 'n calcdo met die datastel
+   of frekwensietabel reeds ingetik (die aflees), plus stapkettings
+   (die res van die metode: omvang, IKV, uitskieters, gegroepeerde
+   gemiddeld, mediaan-klas, persentasie bo 'n grens). Net die grafieke
+   en teorie (8–13) bly meerkeuse, soos voorheen. 'n Vrye sakrekenaar
+   (die 🧮-knoppie in die kop-balk, js/app.js) is boonop op ELKE vraag
+   in die app bereikbaar, nie net hier by 'n calcdo nie.
 
-   Die afleiers doen die onderrig (PROJECT-PLAN.md §11): elke verkeerde
-   opsie is 'n klassieke flater, nie 'n ewekansige getal nie. Waar 'n
-   ander rondte se vraag al presies dieselfde ding meerkeuse doen —
-   R2 se modale klas en klaswydte, R3 se grafiek-aflees — word daardie
-   generator hier hergebruik in plaas van dieselfde logika oor te tik.
+     vraag 1–2    ongegroepeer  calcdo — twee verskillende afleeswaardes
+     vraag 3–4    ongegroepeer  stapkettings — omvang / IKV / uitskieters
+     vraag 5      gegroepeer    calcdo — een afleeswaarde, tabel reeds in
+     vraag 6–7    gegroepeer    stapkettings — gemiddeld / mediaan-klas / persentasie
+     vraag 8–11   grafieke      (ongeraak — aflees, sirkelhoek, terugwerkend)
+     vraag 12–13  teorie        (ongeraak — watter grafiek, watter sleutelvolgorde)
+
+   Vrae 1–7 kom nie meer van plaaslike ong-/geg-generators nie — hulle
+   IS R1 en R2 se reeds-geverifieerde aflees- en ketting-generators, hier
+   ingevoer (reuse beteken reuse: die ou plaaslike meerkeuse-weergawes
+   is geskrap, nie behou langs hulle nie — sien PROJECT-STATUS.md).
+   Die grafieke-afleiers doen steeds die onderrig (PROJECT-PLAN.md §11):
+   elke verkeerde opsie is 'n klassieke flater, nie 'n ewekansige getal
+   nie. Waar 'n ander rondte se vraag al presies dieselfde ding doen —
+   R3 se grafiek-aflees — word daardie generator hier hergebruik in
+   plaas van dieselfde logika oor te tik.
    ============================================================ */
-import {
-  mean, sortAsc, quartilesExclusive, outlierBounds, midpoint, groupedMean, medianClass,
-} from "../statlib.js";
-import { G, lys, datastel, keuses, woordKeuses, randInt, pick, shuffled } from "./_gedeel.js";
+import { G, keuses, woordKeuses, randInt, pick, shuffled } from "./_gedeel.js";
 import { tekenSirkel } from "../engine/g9-grafieke.js";
+import { ALLE_VAARDIGHEDE as R1 } from "./r1-ongegroepeer.js";
 import { ALLE_VAARDIGHEDE as R2 } from "./r2-gegroepeer.js";
 import { ALLE_VAARDIGHEDE as R3 } from "./r3-grafieke.js";
 
 /* ============================================================
-   1. ONGEGROEPEER — aflees, omvang, IKV, uitskietergrense
-   ============================================================ */
-
-const ONG_STATS = [
-  { tok: "n", naam: "n" },
-  { tok: "x̄", naam: "die gemiddeld (x̄)" },
-  { tok: "minX", naam: "minX" },
-  { tok: "maxX", naam: "maxX" },
-  { tok: "Q1", naam: "Q1" },
-  { tok: "med", naam: "die mediaan (med)" },
-  { tok: "Q3", naam: "Q3" },
-];
-
-/* Elke afleiersstel is 'n ANDER waarde uit dieselfde datastel — presies
-   die flater van 'n verkeerde kieslysitem te lees, nie 'n ewekansige
-   getal nie. */
-const ongLeesStat = () => {
-  for (let poging = 0; poging < 40; poging++) {
-    const data = datastel(randInt(7, 9), 2, 20);
-    const s = sortAsc(data), kw = quartilesExclusive(s);
-    const waardes = { n: data.length, "x̄": mean(data), minX: s[0], maxX: s[s.length - 1], Q1: kw.q1, med: kw.med, Q3: kw.q3 };
-    const keuse = pick(ONG_STATS);
-    const reg = waardes[keuse.tok];
-    const afleiers = {
-      n: [data.length - 1, data.length + 1, Math.round(mean(data))],
-      "x̄": [kw.med, kw.q1, kw.q3],
-      minX: [s[1], kw.q1, s[s.length - 1]],
-      maxX: [s[s.length - 2], kw.q3, s[0]],
-      Q1: [kw.med, kw.q3, s[0]],
-      med: [kw.q1, kw.q3, mean(data)],
-      Q3: [kw.med, kw.q1, s[s.length - 1]],
-    }[keuse.tok];
-    const antw = keuses(reg, afleiers);
-    if (!antw) continue;
-    return {
-      type: "mc",
-      prompt: `Jy het hierdie datastel op die sakrekenaar ingetik (STAT 1-VAR):<br><b>${lys(data)}</b><br>Wat is <b>${keuse.naam}</b>?`,
-      options: antw,
-      hint: keuse.tok === "med" ? "med sit by MinMax, nie by Var nie." : "Gaan deur SHIFT, 1 (STAT), dan Var of MinMax.",
-      answerLabel: G(reg),
-      solution: [{ s: `${keuse.naam} = ${G(reg)}` }],
-    };
-  }
-  return null;
-};
-
-const ongOmvang = () => {
-  for (let poging = 0; poging < 60; poging++) {
-    const data = datastel(randInt(7, 9), 2, 20);
-    const s = sortAsc(data), min = s[0], maks = s[s.length - 1];
-    const { q1, q3 } = quartilesExclusive(s);
-    const antw = keuses(maks - min, [q3 - q1, maks + min, min - maks]);
-    if (!antw) continue;
-    return {
-      type: "mc",
-      prompt: `minX = ${G(min)} en maxX = ${G(maks)}. Wat is die <b>omvang</b> (variasiewydte)?`,
-      options: antw,
-      hint: "Omvang = maks − min.",
-      answerLabel: G(maks - min),
-      solution: [{ s: `${G(maks)} − ${G(min)} = ${G(maks - min)}` }],
-    };
-  }
-  return null;
-};
-
-const ongIkv = () => {
-  for (let poging = 0; poging < 60; poging++) {
-    const data = datastel(randInt(8, 10), 2, 22);
-    const s = sortAsc(data);
-    const { q1, q3 } = quartilesExclusive(s);
-    if (q3 - q1 < 1) continue;
-    const antw = keuses(q3 - q1, [q1 - q3, q3 + q1, s[s.length - 1] - s[0]]);
-    if (!antw) continue;
-    return {
-      type: "mc",
-      prompt: `Q1 = ${G(q1)} en Q3 = ${G(q3)}. Wat is die <b>IKV</b> (inter-kwartiel variasiewydte)?`,
-      options: antw,
-      hint: "IKV = Q3 − Q1.",
-      answerLabel: G(q3 - q1),
-      solution: [{ s: `${G(q3)} − ${G(q1)} = ${G(q3 - q1)}` }],
-    };
-  }
-  return null;
-};
-
-const ongUitskietergrense = () => {
-  for (let poging = 0; poging < 80; poging++) {
-    const data = datastel(randInt(8, 10), 3, 25);
-    const s = sortAsc(data);
-    const { q1, q3 } = quartilesExclusive(s);
-    const { iqr: I, lower, upper } = outlierBounds(q1, q3);
-    if (I < 1) continue;
-    const kant = pick(["onder", "bo"]);
-    if (kant === "onder") {
-      const antw = keuses(lower, [q1 + 1.5 * I, q1 - I, q3 - 1.5 * I]);
-      if (!antw) continue;
-      return {
-        type: "mc",
-        prompt: `Q1 = ${G(q1)} en die IKV = ${G(I)}. Wat is die <b>onderste uitskietergrens</b>?`,
-        options: antw,
-        hint: "Onderste grens = Q1 − 1,5(IKV). Die 1,5 is altyd daar.",
-        answerLabel: G(lower),
-        solution: [{ s: `${G(q1)} − 1,5(${G(I)}) = ${G(lower)}` }],
-      };
-    }
-    const antw = keuses(upper, [q3 - 1.5 * I, q3 + I, q1 + 1.5 * I]);
-    if (!antw) continue;
-    return {
-      type: "mc",
-      prompt: `Q3 = ${G(q3)} en die IKV = ${G(I)}. Wat is die <b>boonste uitskietergrens</b>?`,
-      options: antw,
-      hint: "Boonste grens = Q3 + 1,5(IKV). Die 1,5 is altyd daar.",
-      answerLabel: G(upper),
-      solution: [{ s: `${G(q3)} + 1,5(${G(I)}) = ${G(upper)}` }],
-    };
-  }
-  return null;
-};
-
-/* ============================================================
-   2. GEGROEPEER — n totaal, klas, middelpunt/wydte, Σfx/gemiddeld
-   ------------------------------------------------------------
-   R2.modaleKlasVraag en R2.klaswydte doen presies hierdie werk
-   al — hulle word hergebruik, nie herskryf nie.
-   ============================================================ */
-
-function frekTabelVir4(rye = randInt(3, 4)) {
-  const begin = randInt(2, 8);
-  const waardes = Array.from({ length: rye }, (_, i) => begin + i);
-  const freks = Array.from({ length: rye }, () => randInt(2, 9));
-  return { waardes, freks };
-}
-function frekTabelHtmlVir4(t) {
-  return `<table class="dtab"><tr><th>Waarde (x)</th>`
-    + t.waardes.map(v => `<td>${G(v)}</td>`).join("") + `</tr><tr><th>Frekwensie (f)</th>`
-    + t.freks.map(v => `<td>${G(v)}</td>`).join("") + `</tr></table>`;
-}
-
-function klasseVir4(aantal = randInt(4, 5)) {
-  const w = 10;
-  return Array.from({ length: aantal }, (_, i) => ({ lower: i * w, upper: (i + 1) * w, freq: randInt(2, 15) }));
-}
-const klasNaamVir4 = k => `${G(k.lower)} < x ≤ ${G(k.upper)}`;
-function klasTabelVir4(ks) {
-  return `<table class="dtab"><tr><th>Klasinterval</th><th>Frekwensie (f)</th></tr>`
-    + ks.map(k => `<tr><td>${klasNaamVir4(k)}</td><td>${G(k.freq)}</td></tr>`).join("")
-    + `<tr class="tot"><td>Totaal</td><td>${G(ks.reduce((s, k) => s + k.freq, 0))}</td></tr></table>`;
-}
-
-const gegNTotaal = () => {
-  for (let poging = 0; poging < 40; poging++) {
-    const t = frekTabelVir4();
-    const n = t.freks.reduce((a, b) => a + b, 0);
-    const antw = keuses(n, [t.waardes.length, Math.max(...t.freks), n - 1]);
-    if (!antw) continue;
-    return {
-      type: "mc",
-      prompt: `Die FREQ-kolom is aan. Jy tik hierdie tabel in en lees <b>n</b> af.${frekTabelHtmlVir4(t)}Wat is <b>n</b>?`,
-      options: antw,
-      hint: "n is die TOTALE frekwensie — al die f'e bymekaar, nie die aantal rye nie.",
-      answerLabel: G(n),
-      solution: [{ s: `${t.freks.map(v => G(v)).join(" + ")} = ${G(n)}` }],
-    };
-  }
-  return null;
-};
-
-const gegMediaanKlas = () => {
-  for (let poging = 0; poging < 60; poging++) {
-    const ks = klasseVir4();
-    const trefKlas = medianClass(ks);
-    const ander = ks.filter(k => k !== trefKlas);
-    if (ander.length < 3) continue;
-    return {
-      type: "mc",
-      prompt: `Wat is die <b>mediaan-klas</b>?${klasTabelVir4(ks)}`,
-      options: woordKeuses(klasNaamVir4(trefKlas), shuffled(ander).slice(0, 3).map(klasNaamVir4)),
-      hint: "Tel die frekwensies op tot jy by die helfte van n kom — die klas waarin jy dan beland, is die mediaan-klas.",
-      answerLabel: klasNaamVir4(trefKlas),
-      solution: [{ s: `Die mediaan-klas is ${klasNaamVir4(trefKlas)}.` }],
-    };
-  }
-  return null;
-};
-
-const gegKlasmiddelpunt = () => {
-  for (let poging = 0; poging < 40; poging++) {
-    const ks = klasseVir4();
-    const k = pick(ks);
-    const antw = keuses(midpoint(k), [k.lower, k.upper, k.lower + (k.upper - k.lower) * 2]);
-    if (!antw) continue;
-    return {
-      type: "mc",
-      prompt: `Wat is die <b>klasmiddelpunt</b> van ${klasNaamVir4(k)}?`,
-      options: antw,
-      hint: "Middelpunt = (ondergrens + bogrens) ÷ 2.",
-      answerLabel: G(midpoint(k)),
-      solution: [{ s: `(${G(k.lower)} + ${G(k.upper)}) ÷ 2 = ${G(midpoint(k))}` }],
-    };
-  }
-  return null;
-};
-
-const gegSomfxGemiddeld = () => {
-  for (let poging = 0; poging < 60; poging++) {
-    const ks = klasseVir4();
-    const { mean: gem, fx, n } = groupedMean(ks);
-    const soort = pick(["fx", "gem"]);
-    if (soort === "fx") {
-      const antw = keuses(fx, [n, ks.reduce((s, k) => s + k.freq * k.upper, 0), ks.reduce((s, k) => s + midpoint(k), 0)]);
-      if (!antw) continue;
-      return {
-        type: "mc",
-        prompt: `Wat is <b>Σfx</b> vir hierdie tabel?${klasTabelVir4(ks)}`,
-        options: antw,
-        hint: "Σfx = elke klasmiddelpunt maal sy frekwensie, alles bymekaar.",
-        answerLabel: G(fx),
-        solution: [{ s: `Σfx = ${G(fx)}` }],
-      };
-    }
-    const antw = keuses(gem, [fx / ks.length, ks.reduce((s, k) => s + midpoint(k), 0) / ks.length, n]);
-    if (!antw) continue;
-    return {
-      type: "mc",
-      prompt: `Wat is die <b>gemiddeld</b> (geskat) vir hierdie tabel?${klasTabelVir4(ks)}`,
-      options: antw,
-      hint: "Gemiddeld = Σfx ÷ n. Deel deur die TOTALE frekwensie, nie deur die aantal rye nie.",
-      answerLabel: G(gem),
-      solution: [{ s: `Σfx ÷ n = ${G(fx)} ÷ ${G(n)} = ${G(gem)}` }],
-    };
-  }
-  return null;
-};
-
-/* ============================================================
-   3. GRAFIEKE — meestal hergebruik uit R3, plus die sirkel se
+   1. GRAFIEKE — meestal hergebruik uit R3, plus die sirkel se
       terugwerkende kant wat R3 nog nie het nie (R3 se sirkelHoek
       is 'n `steps`-ketting; hier moet alles een enkele mc wees).
    ============================================================ */
@@ -338,7 +114,7 @@ const grafSirkelTerugwerkend = () => {
 };
 
 /* ============================================================
-   4. TEORIE — watter grafiek, watter sleutelvolgorde is reg
+   2. TEORIE — watter grafiek, watter sleutelvolgorde is reg
    ------------------------------------------------------------
    Elke sleutelvolgorde is WOORDELIKS uit PROJECT-PLAN.md §4 (en
    PROJECT-STATUS.md se Sum-kieslys), nie uit geheue nie. Die
@@ -415,42 +191,65 @@ function rol(...gens) {
   return noodval();
 }
 
-const GEGROEPEERD_POEL = [gegNTotaal, R2.modaleKlasVraag, gegMediaanKlas, R2.klaswydte, gegKlasmiddelpunt, gegSomfxGemiddeld];
+/* R3.dstaafVerskil is sedert 2026-08-30 'n `steps`-ketting (lees-lees-trek af)
+   en staan dus nie hier nie, al is dit nou geen probleem meer dat 'n steps-
+   vraag in hierdie rondte beland nie (die "GEEN calcdo of steps"-reël is juis
+   omgekeer) — dis eenvoudig al 'n R3-grafiekvraag wat elders (8–11 se GEEN-
+   grafieke-oorvleuel-reël) sy plek het. Uitgehaal, nie vervang nie: die ander
+   agt gee steeds volop variasie vir vraag 8–11. */
 const GRAFIEKE_POEL = [
-  R3.staafLees, R3.dstaafVerskil, R3.lynLees, R3.stamBlaarLees, R3.histogramModaal,
+  R3.staafLees, R3.lynLees, R3.stamBlaarLees, R3.histogramModaal,
   R3.boksSnorLees, R3.sirkelGrootste, grafSirkelHoek, grafSirkelTerugwerkend,
 ];
 
+/* Vraag 1–2: twee VERSKILLENDE afleeswaardes, elk 'n calcdo met die
+   datastel reeds op die sakrekenaar (R1 se aflees-generators gee die
+   vars datastel EN die volledige calcdo-vraag in een stap terug — hulle
+   loop nooit leeg nie, so geen rol()-noodval nodig hier nie). */
+const ONG_AFLEES_POEL = [
+  R1.leesN, R1.leesSomX, R1.leesGemiddeld, R1.leesQ1,
+  R1.leesMediaan, R1.leesQ3, R1.leesMin, R1.leesMaks,
+];
+/* Vraag 3–4: twee VERSKILLENDE stapkettings. Hierdie drie kán 'n poging
+   leeg gee (te plat 'n IKV, geen uitskieter-kant nie …), dus loop hulle
+   deur rol(). */
+const ONG_KETTING_POEL = [R1.omvang, R1.ikv, R1.uitskieters];
+
+/* Vraag 5: een afleeswaarde uit die frekwensietabel, tabel reeds ingetik. */
+const GEG_AFLEES_POEL = [R2.leesNFrek, R2.leesSomFx, R2.leesGemiddeldFrek, R2.leesMediaanFrek];
+/* Vraag 6–7: twee VERSKILLENDE stapkettings uit R2 se drie. */
+const GEG_KETTING_POEL = [R2.gemiddeldeVanKlasse, R2.mediaanKlas, R2.persentasieBo];
+
 /* Vir die toetsbank (verify-r4.mjs) — net die vaardighede wat hier
-   splinternuut geskryf is. R2/R3 se hergebruikte generators word reeds
-   uitputtend deur verify-r2.mjs / verify-r3.mjs getoets; rondte4.bou()
-   se eie toets bewys dat die DRAAD tussen die lêers werk. */
+   splinternuut geskryf is. R1/R2/R3 se hergebruikte generators word reeds
+   uitputtend deur verify-r1.mjs / verify-r2.mjs / verify-r3.mjs getoets;
+   rondte4.bou() se eie toets bewys dat die DRAAD tussen die lêers werk. */
 export const ALLE_VAARDIGHEDE = {
-  ongLeesStat, ongOmvang, ongIkv, ongUitskietergrense,
-  gegNTotaal, gegMediaanKlas, gegKlasmiddelpunt, gegSomfxGemiddeld,
   grafSirkelHoek, grafSirkelTerugwerkend, teorieSleutelvolgorde,
 };
 
 export const rondte4 = {
   id: "r4",
   titel: "Vraestel",
-  blurb: "13 meerkeuse-vrae uit al drie rondtes deurmekaar — presies soos die regte GEC-vraestel.",
+  blurb: "13 vrae uit al drie rondtes deurmekaar, sakrekenaar byderhand — presies soos die regte GEC-vraestel.",
   lengte: 13,
 
   bou() {
     const vrae = [];
 
-    // 1–4 · ongegroepeer — vaste vier, in hierdie volgorde (sagte begin:
-    // eers 'n aflees-vraag, dan omvang, IKV, uitskietergrense)
-    vrae.push(rol(ongLeesStat, ongOmvang));
-    vrae.push(rol(ongOmvang, ongIkv));
-    vrae.push(rol(ongIkv, ongUitskietergrense));
-    vrae.push(rol(ongUitskietergrense, ongLeesStat));
+    // 1–2 · ongegroepeer, calcdo — twee verskillende afleeswaardes
+    shuffled(ONG_AFLEES_POEL).slice(0, 2).forEach(g => vrae.push(g()));
 
-    // 5–7 · gegroepeer — drie uit ses
-    shuffled(GEGROEPEERD_POEL).slice(0, 3).forEach(g => vrae.push(rol(g, ...GEGROEPEERD_POEL)));
+    // 3–4 · ongegroepeer, stapkettings — twee verskillende uit omvang/IKV/uitskieters
+    shuffled(ONG_KETTING_POEL).slice(0, 2).forEach(g => vrae.push(rol(g, ...ONG_KETTING_POEL)));
 
-    // 8–11 · grafieke — vier uit nege, elkeen 'n ander soort
+    // 5 · gegroepeer, calcdo — een afleeswaarde, frekwensietabel reeds ingetik
+    vrae.push(pick(GEG_AFLEES_POEL)());
+
+    // 6–7 · gegroepeer, stapkettings — twee verskillende uit gemiddeld/mediaan-klas/persentasie
+    shuffled(GEG_KETTING_POEL).slice(0, 2).forEach(g => vrae.push(rol(g, ...GEG_KETTING_POEL)));
+
+    // 8–11 · grafieke — vier uit agt, elkeen 'n ander soort
     shuffled(GRAFIEKE_POEL).slice(0, 4).forEach(g => vrae.push(rol(g, ...GRAFIEKE_POEL)));
 
     // 12–13 · teorie — altyd albei soorte

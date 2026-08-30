@@ -446,6 +446,33 @@ export const rondte2 = {
   blurb: "Die frekwensiekolom aan — klasse, klasmiddelpunte, Σfx, en die kortpad na die mediaan-klas.",
   lengte: 13,
 
+  intro: [
+    {
+      titel: "Wat is gegroepeerde data?",
+      html: `<p>In plaas van elke waarde los neer te skryf, tel jy hoe dikwels elkeen voorkom en
+      sit dit in 'n <b>frekwensietabel</b>: een kolom vir die waarde (x), een vir die
+      frekwensie (f).</p>
+      <table class="dtab"><tr><th>Punte (x)</th><td>5</td><td>6</td><td>7</td></tr>
+      <tr><th>Frekwensie (f)</th><td>2</td><td>3</td><td>5</td></tr></table>`,
+    },
+    {
+      titel: "FREQ aan, en wat n nou beteken",
+      html: `<p>Met die FREQ-kolom aan tel die sakrekenaar elke waarde so dikwels soos sy
+      frekwensie sê. Daarom is <b>n</b> nou die <b>totale frekwensie</b> (al die f'e bymekaar),
+      nie die aantal rye nie — die klassieke plek waar 'n gegroepeerde gemiddeld verlore gaan.</p>
+      <p>En <b>Σx</b> word eintlik <b>Σfx</b>.</p>`,
+    },
+    {
+      titel: "Klasse en middelpunte",
+      html: `<p>Soms is die data in klasse soos 0 &lt; x ≤ 10. Dan tik jy die <b>klasmiddelpunt</b>
+      in as die x-waarde:</p>
+      <p>middelpunt = (ondergrens + bogrens) ÷ 2</p>
+      <p>Omdat elke waarde deur sy klas se middelpunt vervang word, is die antwoord 'n
+      <b>skatting</b> — en dis ook hoekom die kortpad werk: lees med af, en die klas waarvan
+      dít die middelpunt is, is die mediaan-klas.</p>`,
+    },
+  ],
+
   bou() {
     const vrae = [];
 

@@ -41,6 +41,12 @@
 }
 .telling { color: var(--good); }
 
+/* die vrye sakrekenaar-knoppie: styles.css se .calc-btn is 42px, gebou vir
+   Blipwork se breër kop-balk — hier is die balk knapper (terug-knoppie +
+   twee tekslabels + hierdie), so 'n klein weergawe (Blipwork se play.js
+   doen dieselfde met 'n inline style op sy eie .calc-btn) hou dit gebalanseerd. */
+.speel-kop .calc-btn { width: 34px; height: 34px; font-size: 15px; flex: none; }
+
 /* die stippellyn wat wys hoe ver hy is */
 .spoor { display: flex; gap: 5px; margin-bottom: 18px; }
 .pip {
@@ -70,6 +76,16 @@
   min-width: 20px; height: 20px; line-height: 18px; text-align: center;
 }
 .step-note { margin-top: 8px; line-height: 1.45; }
+
+/* ---------- intro-kaarte (leer-voor-jy-toets) ---------- */
+.intro-kaart h2 { margin-top: 6px; }
+.intro-lyf { margin-top: 10px; line-height: 1.5; }
+.intro-lyf p { margin: 0 0 10px; }
+.intro-lyf p:last-child { margin-bottom: 0; }
+.intro-lyf ol, .intro-lyf ul { margin: 0 0 10px; padding-left: 20px; }
+.intro-lyf li { margin-bottom: 6px; }
+.intro-lyf .dtab { margin: 10px 0; }
+.ronde-wenk { margin-top: -2px; margin-bottom: 6px; }
 
 /* ---------- uitslag ---------- */
 .uitslag { text-align: center; padding: 28px 18px; }
@@ -101,6 +117,17 @@
 .tel { font-family: var(--font-num); font-size: 22px; letter-spacing: 2px; }
 
 /* ---------- Graad 9 grafieke (js/engine/g9-grafieke.js) ---------- */
+/* styles.css se .sg-grid is 16% opasiteit — op die naswart agtergrond mag
+   dit net sowel nie daar wees nie. 'n Leerder wat 'n staaf van 34 tussen
+   twee amper-onsigbare lyne moet inskat, gaan altyd verkeerd raai. Hierdie
+   klas is EIE aan Graad 9 se staaf/dubbelstaaf/lyn-grafieke (styles.css
+   bly ongeskonde) en is duidelik sigbaar sonder om die stawe self te
+   oorheers. */
+.sg-grid-g9 { stroke: rgba(180, 230, 240, .34); stroke-width: 0.75; }
+/* die histogram (stats-graph.js, onaangeraak) gebruik nog .sg-grid teen 16%
+   opasiteit — hierdie een reël bring dit op dieselfde sigbaarheid as die
+   ander G9-grafieke, sonder om .sg-grid self oral te verander. */
+.sg-hist-chart .sg-grid { stroke: rgba(180, 230, 240, .34); }
 .sg-bar2 { fill: var(--chapter); }
 .sg-sek { stroke: var(--panel-solid); stroke-width: 1.5; }
 .sg-sek0 { fill: var(--accent); }

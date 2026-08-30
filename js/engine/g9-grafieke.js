@@ -29,16 +29,51 @@ function skaal(d0, d1, p0, p1) {
   const m = (p1 - p0) / (d1 - d0 || 1);
   return { toPx: v => p0 + (v - d0) * m, toVal: p => d0 + (p - p0) / m };
 }
-function netjieseAs(maks, mik = 5) {
-  const rou = Math.max(maks, 1) / mik;
-  const mag = 10 ** Math.floor(Math.log10(rou));
-  const stap = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= rou) || mag * 10;
-  return { min: 0, max: Math.ceil(maks / stap) * stap, step: stap };
+/* ------------------------------------------------------------
+   NETJIESE AS — 'n VASTE stap uit {5, 10, 20, 50, …}, nooit 'n vreemde
+   "2,5"-stap nie. Dit is die kontrak wat r3-grafieke.js se
+   uniekeVeelvoude(...) gebruik om waardes te GENEREER: elke generator
+   kies self 'n boonste grens binne een van dié emmers, roep graad9Stap()
+   op DIESELFDE grens, en snap sy waardes na veelvoude van die stap wat
+   hierdie funksie sál kies. Só bly die tekening en die datastel altyd
+   dieselfde stap gebruik — 'n waarde wat nie op 'n sigbare roosterlyn
+   val nie, kan gewoon nie ontstaan nie.
+   ------------------------------------------------------------ */
+export function graad9Stap(maks) {
+  const m = Math.max(maks, 1);
+  if (m <= 40) return 5;
+  if (m <= 90) return 10;
+  if (m <= 200) return 20;
+  return 50;
+}
+function graad9As(maks) {
+  const stap = graad9Stap(maks);
+  return { min: 0, max: Math.ceil(Math.max(maks, 1) / stap) * stap, step: stap };
 }
 const lyn = (x1, y1, x2, y2, k) => `<line class="${k}" x1="${N(x1)}" y1="${N(y1)}" x2="${N(x2)}" y2="${N(y2)}"/>`;
 const teks = (x, y, s, k, a = "middle") => `<text class="${k}" x="${N(x)}" y="${N(y)}" text-anchor="${a}">${esc(s)}</text>`;
 const wrap = (W, H, binne, k = "") =>
   `<svg class="sg ${k}" viewBox="0 0 ${W} ${H}" role="img" preserveAspectRatio="xMidYMid meet">${binne}</svg>`;
+
+/* ------------------------------------------------------------
+   ROOSTERLYNE — een lyn by ELKE stap, altyd. 'n Grafiek met 12 of meer
+   lyne sou etikette laat oorvleuel, so dán word net elke tweede een
+   benoem — maar die lyn self word nooit oorgeslaan nie (dis wat sigbaar
+   maak dat 'n staaf van 34 tussen twee lyne lê, nie op nommer 30 nie).
+   sg-grid-g9 (css/quest.css) is doelbewus SIGBAAR op die naswart
+   agtergrond — die gekopieerde .sg-grid uit styles.css is te vaal.
+   ------------------------------------------------------------ */
+function roosterLyne(yAs, sy, L, R, W) {
+  const aantalLyne = Math.round((yAs.max - yAs.min) / yAs.step) + 1;
+  const etiketElke = aantalLyne >= 12 ? 2 : 1;
+  let uit = "", i = 0;
+  for (let v = yAs.min; v <= yAs.max + 1e-9; v += yAs.step, i++) {
+    const y = sy.toPx(v);
+    uit += lyn(L, y, W - R, y, "sg-grid-g9");
+    if (i % etiketElke === 0) uit += teks(L - 6, y + 3, G(v), "sg-lab", "end");
+  }
+  return uit;
+}
 
 /* ============================================================
    1 · STAAFGRAFIEK — kategoriese data, MET gapings tussen die stawe
@@ -49,7 +84,7 @@ const STAAF_UITLEG = { W: 360, H: 210, L: 34, R: 12, TOP: 14, ONDER: 42 };
 export function meetStaaf(spec) {
   const { W, H, L, R, TOP, ONDER } = STAAF_UITLEG;
   const ks = spec.kategorieë;
-  const yAs = netjieseAs(Math.max(...ks.map(k => k.waarde)));
+  const yAs = graad9As(Math.max(...ks.map(k => k.waarde)));
   const sy = skaal(yAs.min, yAs.max, H - ONDER, TOP);
   const baan = (W - L - R) / ks.length;         // een baan per kategorie
   const gaping = baan * 0.30;                   // DIE GAPING — diskrete data
@@ -65,12 +100,7 @@ export function meetStaaf(spec) {
 
 export function tekenStaaf(spec) {
   const g = meetStaaf(spec);
-  let uit = "";
-  for (let v = g.yAs.min; v <= g.yAs.max + 1e-9; v += g.yAs.step) {
-    const y = g.sy.toPx(v);
-    uit += lyn(STAAF_UITLEG.L, y, g.W - STAAF_UITLEG.R, y, "sg-grid");
-    uit += teks(STAAF_UITLEG.L - 6, y + 3, G(v), "sg-lab", "end");
-  }
+  let uit = roosterLyne(g.yAs, g.sy, STAAF_UITLEG.L, STAAF_UITLEG.R, g.W);
   g.stawe.forEach(b => {
     uit += `<rect class="sg-bar" x="${N(b.x)}" y="${N(b.yTop)}" width="${N(b.w)}" height="${N(b.h)}"/>`;
     uit += teks(b.midX, g.yBasis + 15, b.naam, "sg-lab");
@@ -87,7 +117,7 @@ export function tekenStaaf(spec) {
 export function meetDubbelStaaf(spec) {
   const W = 360, H = 225, L = 34, R = 12, TOP = 30, ONDER = 42;
   const ks = spec.kategorieë;
-  const yAs = netjieseAs(Math.max(...ks.flatMap(k => [k.a, k.b])));
+  const yAs = graad9As(Math.max(...ks.flatMap(k => [k.a, k.b])));
   const sy = skaal(yAs.min, yAs.max, H - ONDER, TOP);
   const baan = (W - L - R) / ks.length;
   const gaping = baan * 0.28;
@@ -104,12 +134,7 @@ export function meetDubbelStaaf(spec) {
 
 export function tekenDubbelStaaf(spec) {
   const g = meetDubbelStaaf(spec);
-  let uit = "";
-  for (let v = g.yAs.min; v <= g.yAs.max + 1e-9; v += g.yAs.step) {
-    const y = g.sy.toPx(v);
-    uit += lyn(g.L, y, g.W - g.R, y, "sg-grid");
-    uit += teks(g.L - 6, y + 3, G(v), "sg-lab", "end");
-  }
+  let uit = roosterLyne(g.yAs, g.sy, g.L, g.R, g.W);
   g.stawe.forEach(b => {
     uit += `<rect class="sg-bar ${b.reeks === "b" ? "sg-bar2" : ""}" x="${N(b.x)}" y="${N(b.yTop)}" width="${N(b.w)}" height="${N(b.h)}"/>`;
   });
@@ -129,7 +154,7 @@ export function tekenDubbelStaaf(spec) {
 export function meetLyn(spec) {
   const W = 360, H = 205, L = 34, R = 14, TOP = 14, ONDER = 40;
   const ps = spec.punte;
-  const yAs = netjieseAs(Math.max(...ps.map(p => p.waarde)));
+  const yAs = graad9As(Math.max(...ps.map(p => p.waarde)));
   const sy = skaal(yAs.min, yAs.max, H - ONDER, TOP);
   const sx = skaal(0, ps.length - 1, L + 14, W - R - 14);
   const pxPunte = ps.map((p, i) => ({ ...p, x: sx.toPx(i), y: sy.toPx(p.waarde) }));
@@ -138,12 +163,7 @@ export function meetLyn(spec) {
 
 export function tekenLyn(spec) {
   const g = meetLyn(spec);
-  let uit = "";
-  for (let v = g.yAs.min; v <= g.yAs.max + 1e-9; v += g.yAs.step) {
-    const y = g.sy.toPx(v);
-    uit += lyn(g.L, y, g.W - g.R, y, "sg-grid");
-    uit += teks(g.L - 6, y + 3, G(v), "sg-lab", "end");
-  }
+  let uit = roosterLyne(g.yAs, g.sy, g.L, g.R, g.W);
   uit += `<polyline class="sg-line" fill="none" points="${g.pxPunte.map(p => `${N(p.x)},${N(p.y)}`).join(" ")}"/>`;
   g.pxPunte.forEach(p => {
     uit += `<circle class="sg-pt" cx="${N(p.x)}" cy="${N(p.y)}" r="3.4"/>`;
