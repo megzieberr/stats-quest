@@ -1,7 +1,7 @@
 /* Stats Quest service worker.
    Bump CACHE by one whenever a lêer verander — anders sien sy foon
    die ou weergawe en dit lyk of 'n regstelling nie gewerk het nie. */
-const CACHE = "statsquest-v9";
+const CACHE = "statsquest-v10";
 const FILES = [
   "./", "./index.html",
   "./css/styles.css", "./css/quest.css",
