@@ -1,5 +1,7 @@
 # OS / editor cruft
 .DS_Store
+# gegenereerde verifikasie-uitvoer (skermskote van verify-lopies)
+tools/_out/
 Thumbs.db
 desktop.ini
 .vscode/
